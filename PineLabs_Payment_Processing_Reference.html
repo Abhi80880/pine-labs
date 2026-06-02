@@ -1,0 +1,939 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>PineLabs MI Issuing — Payment Processing Reference</title>
+<style>
+  :root{
+    --bg:#0f172a; --panel:#ffffff; --text:#1e293b; --muted:#64748b;
+    --accent:#2563eb; --accent2:#0891b2; --ok:#16a34a; --warn:#f59e0b; --err:#dc2626;
+    --code-bg:#0f172a; --code-fg:#e2e8f0; --border:#e2e8f0;
+  }
+  *{box-sizing:border-box}
+  body{font-family:'Segoe UI',Tahoma,sans-serif;margin:0;padding:0;background:#f1f5f9;color:var(--text);line-height:1.6}
+  header{background:linear-gradient(135deg,#1e3a8a,#0891b2);color:#fff;padding:30px 40px;box-shadow:0 4px 12px rgba(0,0,0,.15)}
+  header h1{margin:0;font-size:28px}
+  header p{margin:6px 0 0;opacity:.9}
+  .layout{display:grid;grid-template-columns:260px 1fr;gap:0;min-height:calc(100vh - 110px)}
+  nav.toc{background:#1e293b;color:#cbd5e1;padding:20px;position:sticky;top:0;height:100vh;overflow-y:auto}
+  nav.toc h3{color:#fff;font-size:13px;text-transform:uppercase;letter-spacing:1px;margin:0 0 10px;border-bottom:1px solid #334155;padding-bottom:8px}
+  nav.toc a{display:block;color:#cbd5e1;text-decoration:none;padding:6px 10px;border-radius:4px;font-size:13px;margin:2px 0}
+  nav.toc a:hover{background:#334155;color:#fff}
+  main{padding:30px 40px;max-width:1200px}
+  section{background:#fff;border-radius:8px;padding:25px 30px;margin-bottom:25px;box-shadow:0 1px 3px rgba(0,0,0,.08);border:1px solid var(--border)}
+  h2{color:var(--accent);border-bottom:3px solid var(--accent);padding-bottom:8px;margin-top:0}
+  h3{color:#1e40af;margin-top:25px}
+  h4{color:#0891b2;margin-top:18px}
+  .biz{background:#ecfdf5;border-left:4px solid var(--ok);padding:12px 16px;margin:12px 0;border-radius:4px}
+  .biz strong{color:#15803d}
+  .tech{background:#eff6ff;border-left:4px solid var(--accent);padding:12px 16px;margin:12px 0;border-radius:4px}
+  .tech strong{color:#1e40af}
+  .warn{background:#fffbeb;border-left:4px solid var(--warn);padding:12px 16px;margin:12px 0;border-radius:4px}
+  table{width:100%;border-collapse:collapse;margin:15px 0;font-size:14px}
+  th{background:#1e40af;color:#fff;padding:10px;text-align:left;font-weight:600}
+  td{padding:10px;border-bottom:1px solid #e2e8f0;vertical-align:top}
+  tr:nth-child(even) td{background:#f8fafc}
+  code{background:#fef3c7;color:#92400e;padding:2px 6px;border-radius:3px;font-family:'Consolas',monospace;font-size:13px}
+  pre{background:var(--code-bg);color:var(--code-fg);padding:15px;border-radius:6px;overflow-x:auto;font-family:'Consolas',monospace;font-size:13px;line-height:1.5}
+  pre code{background:none;color:inherit;padding:0}
+  .flow{background:#f8fafc;border:2px dashed #cbd5e1;padding:20px;border-radius:8px;margin:15px 0;font-family:'Consolas',monospace;font-size:13px;white-space:pre-wrap}
+  .pill{display:inline-block;background:#dbeafe;color:#1e40af;padding:2px 10px;border-radius:12px;font-size:11px;font-weight:600;margin-right:4px}
+  .pill.green{background:#dcfce7;color:#15803d}
+  .pill.red{background:#fee2e2;color:#991b1b}
+  .pill.orange{background:#fed7aa;color:#9a3412}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:15px 0}
+  .card{background:#f8fafc;border:1px solid var(--border);border-radius:6px;padding:15px}
+  .card h4{margin-top:0}
+  footer{background:#1e293b;color:#94a3b8;text-align:center;padding:20px;font-size:12px}
+  .legend{display:flex;gap:12px;flex-wrap:wrap;margin:10px 0}
+  .legend span{font-size:12px;display:flex;align-items:center;gap:4px}
+  .swatch{width:14px;height:14px;border-radius:3px;display:inline-block}
+</style>
+</head>
+<body>
+<header>
+  <h1>PineLabs MI Issuing — Payment Processing Reference</h1>
+  <p>End-to-end Business &amp; Technical guide • Schema: <strong>MI_ISS_RELEASE</strong> • Oracle 19c</p>
+</header>
+
+<div class="layout">
+<nav class="toc">
+  <h3>Contents</h3>
+  <a href="#intro">1. What is MI Issuing</a>
+  <a href="#parties">2. Parties &amp; Roles</a>
+  <a href="#modules">3. 14 Modules</a>
+  <a href="#txn-types">4. Transaction Types</a>
+  <a href="#msg-systems">5. SMS vs DMS</a>
+  <a href="#oltp">6. OLTP Architecture</a>
+  <a href="#iso8583">7. ISO 8583 Message</a>
+  <a href="#flow">8. End-to-End Flow</a>
+  <a href="#auth">9. Authorization (Online)</a>
+  <a href="#preclr">10. Pre-Clearing Batch</a>
+  <a href="#ageing">11. Ageing Batch</a>
+  <a href="#ipm">12. IPM Incoming (Clearing)</a>
+  <a href="#firstpres">13. First Presentment</a>
+  <a href="#secondpres">14. Second Presentment</a>
+  <a href="#settle">15. Settlement</a>
+  <a href="#matching">16. Matching</a>
+  <a href="#downloads">17. Download Dumps</a>
+  <a href="#tables">18. Key Tables</a>
+  <a href="#batchlog">19. BATCHLOG Lifecycle</a>
+  <a href="#csr">20. CSR Portal Map</a>
+  <a href="#moneyflow">21. Money Flow &amp; Fee Split</a>
+  <a href="#totalflow">22. Total Business Flow (Narrative)</a>
+  <a href="#txn-codes">23. All Transaction Codes</a>
+  <a href="#device-status">24. Device Status Codes</a>
+  <a href="#program-types">25. Program / Product Types</a>
+  <a href="#table-dictionary">26. Table Dictionary</a>
+  <a href="#glossary">27. Glossary</a>
+</nav>
+
+<main>
+
+<section id="intro">
+<h2>1. What is MI Issuing?</h2>
+<div class="biz"><strong>Business:</strong> MI Issuing is a <em>Payment Processor</em> — it provides banks/financial institutions the complete infrastructure, regulatory compliance, and tooling required to run a card-issuing business (credit, debit, prepaid). Banks plug into MI Issuing instead of building card processing from scratch.</div>
+<div class="tech"><strong>Technical:</strong> Oracle PL/SQL backend (schema <code>MI_ISS_RELEASE</code>) + Java OLTP components + CSR web portal. MasterCard network connects to MI Issuing using the same ISO 8583 protocol it uses with banks directly.</div>
+<p><strong>Related platform:</strong> MI Acquiring (acquirer side). MasterCard talks to both using one protocol.</p>
+</section>
+
+<section id="parties">
+<h2>2. Parties in a Card Transaction</h2>
+<table>
+<tr><th>Party</th><th>Role</th></tr>
+<tr><td><strong>Cardholder</strong></td><td>Owns the card, swipes/taps/enters card to pay.</td></tr>
+<tr><td><strong>Merchant</strong></td><td>Holds the POS / ecom site, accepts the transaction.</td></tr>
+<tr><td><strong>Acquiring Bank</strong></td><td>Processes transactions on behalf of merchant. Sends txn to the network.</td></tr>
+<tr><td><strong>Network / Interchange</strong></td><td>Visa / MasterCard / RuPay / Amex — routes the message to the correct issuer; ensures genuineness.</td></tr>
+<tr><td><strong>Issuing Bank</strong> <span class="pill green">MI Issuing role</span></td><td>Maintains cardholder account, verifies balance/PIN/CVV/expiry, approves or declines, eventually pays the merchant.</td></tr>
+</table>
+<div class="biz"><strong>ONUS:</strong> Same bank is both issuer and acquirer → no network fee.<br>
+<strong>OFFUS:</strong> Different banks → network earns interchange.</div>
+</section>
+
+<section id="modules">
+<h2>3. The 14 MI Issuing Modules</h2>
+<table>
+<tr><th>#</th><th>Module</th><th>Purpose</th></tr>
+<tr><td>1</td><td>Processing Center</td><td>Helps issuer launch products/schemes with less time &amp; cost.</td></tr>
+<tr><td>2</td><td>Program Setup</td><td>Configure programs after onboarding an institution.</td></tr>
+<tr><td>3</td><td>Cardholder Onboarding</td><td>Credit/Debit/Prepaid application processing; personalised, non-personalised &amp; virtual cards.</td></tr>
+<tr><td>4</td><td>Distribution</td><td>Prepaid card inventory &amp; agent settlement.</td></tr>
+<tr><td>5</td><td>Authorization</td><td>Screening: CVV, Expiry, PIN, Balance + approve/decline per configuration.</td></tr>
+<tr><td>6</td><td>Clearing &amp; Settlement</td><td>Processes clearing files from network and settles funds.</td></tr>
+<tr><td>7</td><td>Dispute</td><td>Chargebacks, retrieval requests, second presentments, arbitration.</td></tr>
+<tr><td>8</td><td>Loyalty</td><td>Loyalty programs, events &amp; festivals.</td></tr>
+<tr><td>9</td><td>Loan</td><td>EMI calculation, interest, No-Cost EMI offers.</td></tr>
+<tr><td>10</td><td>Billing &amp; Statements</td><td>(Credit) fees, charges, statement generation &amp; delivery.</td></tr>
+<tr><td>11</td><td>General Ledger</td><td>Book of all accounts maintained by the institution.</td></tr>
+<tr><td>12</td><td>Helpdesk</td><td>Service requests, card enquiries — CSR / call centre.</td></tr>
+<tr><td>13</td><td>Events &amp; Alerts</td><td>SMS / email for txn alerts, dues, statements.</td></tr>
+<tr><td>14</td><td>Administration</td><td>Privileges &amp; access control.</td></tr>
+</table>
+</section>
+
+<section id="txn-types">
+<h2>4. Transaction Types</h2>
+<table>
+<tr><th>Type</th><th>Meaning</th></tr>
+<tr><td><strong>LOAD</strong></td><td>Adding cash into ATM cassettes.</td></tr>
+<tr><td><strong>UNLOAD</strong></td><td>Removing cash from ATM (admin card only).</td></tr>
+<tr><td><strong>ONUS</strong></td><td>My card → My bank's ATM/terminal.</td></tr>
+<tr><td><strong>OFFUS</strong></td><td>My card → Another bank's ATM/terminal.</td></tr>
+<tr><td><strong>Domestic</strong></td><td>txn currency == billing currency.</td></tr>
+<tr><td><strong>International</strong></td><td>txn currency &ne; billing currency.</td></tr>
+<tr><td><strong>Card Present (CP)</strong></td><td>POS / swipe / chip.</td></tr>
+<tr><td><strong>Card Not Present (CNP)</strong></td><td>Ecommerce / online.</td></tr>
+<tr><td><strong>Push</strong></td><td>QR scan from banking app.</td></tr>
+<tr><td><strong>Pull</strong></td><td>POS terminal initiated.</td></tr>
+</table>
+</section>
+
+<section id="msg-systems">
+<h2>5. SMS vs DMS</h2>
+<div class="grid2">
+<div class="card">
+<h4>Single Message System (SMS)</h4>
+<div class="biz"><strong>Business:</strong> One message authorises AND settles in one go. No separate clearing file.</div>
+<div class="tech"><strong>Technical:</strong> MTI <code>0200</code> (ISO87) / <code>1200</code> (ISO93). Typical for ATM, most online txns. Marked settled immediately at issuer.</div>
+</div>
+<div class="card">
+<h4>Dual Message System (DMS)</h4>
+<div class="biz"><strong>Business:</strong> First the transaction is authorised; later a clearing file from the network settles it.</div>
+<div class="tech"><strong>Technical:</strong> MTI <code>0100</code> (auth) → later IPM file (clearing). Typical for POS, most offline txns. Requires settlement step.</div>
+</div>
+</div>
+</section>
+
+<section id="oltp">
+<h2>6. OLTP Architecture (Online Authorization)</h2>
+<table>
+<tr><th>Component</th><th>Role</th></tr>
+<tr><td><strong>MIP</strong></td><td>MasterCard Interface Processor — dedicated IP/port to MasterCard.</td></tr>
+<tr><td><strong>VAP</strong></td><td>Visa Access Point.</td></tr>
+<tr><td><strong>GLOBE</strong></td><td>AMEX interface.</td></tr>
+<tr><td><strong>NPCI</strong></td><td>RuPay interface.</td></tr>
+<tr><td><strong>MDS / CIS</strong></td><td>MasterCard SMS / DMS mapper.</td></tr>
+<tr><td><strong>BASE I / SMS</strong></td><td>Visa DMS / SMS mapper.</td></tr>
+<tr><td><strong>Transaction Manager (TM)</strong></td><td>Core. All prescreening checks. Routes security data to RACL.</td></tr>
+<tr><td><strong>RACL</strong></td><td>Builds HSM commands.</td></tr>
+<tr><td><strong>HSM</strong></td><td>Hardware Security Module — verifies PIN, CVV, chip data.</td></tr>
+<tr><td><strong>SAF</strong> (Store &amp; Forward)</td><td>Standalone — stores reversal msgs / acts on behalf of CBS when CBS is down (issues advice msg).</td></tr>
+<tr><td><strong>CBS</strong></td><td>Core Banking System / debit interface.</td></tr>
+</table>
+<div class="flow">Cardholder → Merchant POS → Acquirer → Network (MIP/VAP/etc.) → Mapper (MDS/CIS) → TM → RACL → HSM
+                                                                                  ↓
+                                                                              TRANSACTIONS table (auth row)</div>
+</section>
+
+<section id="iso8583">
+<h2>7. ISO 8583 Message Structure</h2>
+<table>
+<tr><th>Standard</th><th>Year</th><th>1st digit</th><th>D39 length</th></tr>
+<tr><td>ISO 8583:1987</td><td>1987</td><td>0 (e.g. 0100)</td><td>2 digits</td></tr>
+<tr><td>ISO 8583:1993</td><td>1993</td><td>1 (e.g. 1100)</td><td>3 digits</td></tr>
+</table>
+<h3>3 parts of the message</h3>
+<ol>
+<li><strong>MTI</strong> — 4-digit Message Type Indicator. Identifies authorization / reversal / advice.</li>
+<li><strong>Bitmap</strong> — Primary (DE 1–64) + Secondary (DE 65–128). Binary or Hex. MI supports both.</li>
+<li><strong>Data Elements</strong> — up to 128 fields.</li>
+</ol>
+<h3>Key Data Elements</h3>
+<table>
+<tr><th>DE</th><th>Meaning</th><th>Notes</th></tr>
+<tr><td>DE-00</td><td>MTI</td><td>e.g. 0100/1100 auth, 0400/1400 reversal</td></tr>
+<tr><td>DE-01</td><td>Bitmap</td><td>B-16 + B-16</td></tr>
+<tr><td>DE-02</td><td>PAN (Card number)</td><td>16 digits; first 6/8 = BIN</td></tr>
+<tr><td>DE-03</td><td>Processing Code</td><td>2+2+2 → txn type / from-acct / to-acct (00 purchase, 01 cash withdrawal, 30/31 balance)</td></tr>
+<tr><td>DE-04</td><td>Transaction Amount</td><td>12 digits</td></tr>
+<tr><td>DE-06</td><td>Billing Amount</td><td>12 digits</td></tr>
+<tr><td>DE-07</td><td>Txn Date Time</td><td></td></tr>
+<tr><td>DE-11</td><td>Trace Audit Number (STAN)</td><td>6-digit — uniquely identifies txn</td></tr>
+<tr><td>DE-12</td><td>Local Time</td><td></td></tr>
+<tr><td>DE-14</td><td>Expiry Date</td><td></td></tr>
+<tr><td>DE-18</td><td>MCC</td><td>4-digit Merchant Category Code (6011 ATM, 6010 cash advance at POS)</td></tr>
+<tr><td>DE-22</td><td>POS Data</td><td>Terminal capability</td></tr>
+<tr><td>DE-32</td><td>Acquirer BIN</td><td></td></tr>
+<tr><td>DE-39</td><td>Response Code</td><td><code>00</code> = approved</td></tr>
+</table>
+<h3>Identifiers</h3>
+<table>
+<tr><th>Term</th><th>Meaning</th></tr>
+<tr><td><strong>ICA</strong></td><td>Interbank Card Association — 6-digit MasterCard member ID. Used to (1) attribute clearing file to right institution (2) send network messages.</td></tr>
+<tr><td><strong>BIN</strong></td><td>First 6 of PAN — identifies issuer. 4=Visa, 5/2=MasterCard, 6=Maestro.</td></tr>
+<tr><td><strong>BANK_CODE</strong></td><td>6-digit internal code created in MI to uniquely identify a bank.</td></tr>
+</table>
+</section>
+
+<section id="flow">
+<h2>8. End-to-End Payment Lifecycle</h2>
+<div class="flow">┌──────────────────────────────────────────────────────────────────────────┐
+│  ONLINE (real-time)                                                       │
+│  Card → POS → Acquirer → Network → MIP/VAP → Mapper → TM → HSM            │
+│                                                       ↓                   │
+│                                              TRANSACTIONS  (auth held)    │
+└──────────────────────────────────────────────────────────────────────────┘
+                                  ↓
+┌──────────────────────────────────────────────────────────────────────────┐
+│  BATCH (end of day)                                                       │
+│                                                                           │
+│  PRE_CLR        PKG_BATCHES.FNC_PRECLEARING                               │
+│                 → ELT_TRANS_PRE_CLEARING.GENERAL_PRE_CLEARING             │
+│                 → posts authorised txns to TRANSACTION_HIST               │
+│                                                                           │
+│  AGEING_BATCH   PKG_BATCHES.FNC_AGEING                                    │
+│                 → ELT_AGED_TRAN.AGED_TRAN_MAIN                            │
+│                 → expires unmatched auths → generates reversals           │
+│                                                                           │
+│  IPM_INCOMING   Java IPMFileUploadHandler                                 │
+│                 → loads file into IPM_INCOMING_T                          │
+│                 → ELT_IPM_PROCESSING_PKG.START_INCOMING_PROCESSING_P      │
+│                    ├─ FIRST_PRES   (ELT_IPM_FIRST_PRES_PKG)               │
+│                    ├─ CHARGEBACK   (ELT_IPM_CHRGBK_PKG)                   │
+│                    ├─ SECOND_PRES  (ELT_IPM_SECOND_PRES_PKG)              │
+│                    ├─ FEES         (ELT_IPM_FEES_PKG)                     │
+│                    └─ SETTLEMENT   (ELT_IPM_SETTLEMENT_PKG)               │
+│                 → final rows in TRANSACTION_HIST                          │
+│                                                                           │
+│  MATCHING_BATCH PKG_BATCHES.FNC_MATCHING                                  │
+│                 → reconciles auth vs cleared                              │
+│                                                                           │
+│  IPM_OUTGOING   ELT_IPM_PROCESSING_PKG.START_OUTGOING_GENERATION_P        │
+│                                                                           │
+│  DOWNLOADS      PKG_AUTHORIZATION_DUMP.AUTHORIZATION_DOWNLOAD_BATCH       │
+│                 PKG_TRANSACTION_DUMP.TRANSACTION_DOWNLOAD_BATCH           │
+│                 PKG_NON_FINANCIAL_DUMP.FNC_NONFIN_DOWNLOAD                │
+│                                                                           │
+│  EOD            PKG_BATCHES.FNC_END_OF_DAY  (prepaid)                     │
+│  DAILY          PKG_BATCHES.FNC_CUTOFF_DAILY (credit)                     │
+└──────────────────────────────────────────────────────────────────────────┘</div>
+</section>
+
+<section id="auth">
+<h2>9. Authorization (Online OLTP)</h2>
+<div class="biz"><strong>Business:</strong> Decide in real-time whether to approve the swipe. Check the card is active, balance/credit limit is enough, PIN/CVV valid, no fraud flags. Hold the amount.</div>
+<div class="tech"><strong>Technical:</strong> TM consumes ISO 8583, calls HSM via RACL for PIN/CVV. On approve, inserts row into <code>TRANSACTIONS</code> with status <span class="pill orange">AUTH</span>. Sends DE-39 = <code>00</code> response.</div>
+<p><strong>Tables touched:</strong> <code>TRANSACTIONS</code>, <code>DEVICE</code> (status check), <code>WALLET</code> (balance hold), <code>MCC</code>, <code>PROGRAM</code>, <code>CLIENT</code>.</p>
+</section>
+
+<section id="preclr">
+<h2>10. Pre-Clearing Batch</h2>
+<div class="biz"><strong>Business:</strong> Convert authorisations that were matched against clearing into final ledger entries; post device fees, GST, UPI surcharge; handle cancellations and partial reversals.</div>
+<div class="tech"><strong>Technical entry:</strong> <code>PKG_BATCHES.FNC_PRECLEARING(P_Bank_Code, P_Batch_Id, P_Job_Id)</code>
+<ol>
+<li>Reads <code>BATCHLOG</code> → gets <code>PRIVATE_FIELD_14</code> (business date), <code>PRODUCT_TYPE</code></li>
+<li>Calls <code>ELT_TRANS_PRE_CLEARING.GENERAL_PRE_CLEARING(P_Business_Date, L_Product_Type)</code></li>
+<li>If DEBIT product → calls <code>PKG_EXTRACT_REGULATORY_REPORTS.FNC_REGLTRY_USERS_CARD_CIR</code></li>
+</ol>
+</div>
+<h3>Inner procedures inside ELT_TRANS_PRE_CLEARING</h3>
+<table>
+<tr><th>Proc</th><th>Purpose</th></tr>
+<tr><td><code>INSERT_DEVICE_FEES_TO_TXN_HIST</code></td><td>Post device-level fees.</td></tr>
+<tr><td><code>INS_TRANSACTION_HIST_AUTHO</code></td><td>Move authorised txns into TRANSACTION_HIST.</td></tr>
+<tr><td><code>INSERT_NONFINANCIAL_TXNFEES</code></td><td>Non-financial fee posting.</td></tr>
+<tr><td><code>INSERT_TXN_VALID_TO_TXN_HIST</code></td><td>Valid txns → history.</td></tr>
+<tr><td><code>INSERT_CANCEL_TXN_TO_TXN_HIST</code></td><td>Cancelled txns → history.</td></tr>
+<tr><td><code>GENERATE_PARTIAL_REVERSAL</code></td><td>Partial reversal handling.</td></tr>
+<tr><td><code>MOV_EMVDATA_TO_TRN_HIST_CHIP</code></td><td>Move EMV chip data.</td></tr>
+<tr><td><code>INSERT_GST_VALID_TRANS</code></td><td>GST fee calc.</td></tr>
+<tr><td><code>FNC_GERERATE_UPI_SURCHARGE</code></td><td>UPI surcharge (CPP-674).</td></tr>
+<tr><td><code>FNC_AGENT_PRE_CLEARING</code></td><td>Agent-specific pre-clearing.</td></tr>
+</table>
+</section>
+
+<section id="ageing">
+<h2>11. Ageing Batch</h2>
+<div class="biz"><strong>Business:</strong> If a swipe is authorised but the merchant/network never sends the clearing file within the allowed presentment time limit (e.g. 30 days for MasterCard purchases), the hold must be released and money returned to the cardholder.</div>
+<div class="tech"><strong>Entry:</strong> <code>PKG_BATCHES.FNC_AGEING</code> → <code>ELT_AGED_TRAN.AGED_TRAN_MAIN(P_Bank_Code, P_Batch_Id, P_Job_Id, P_User_Id)</code>
+<ul>
+<li><code>FNC_FETCH_AGEING_DATA</code> — pipelined function returning <code>TABTYP_TRANSACTIONS</code></li>
+<li><code>FNC_GET_PRESENTMENT_TIME_LIMIT</code> — per-network limit (Visa, MC, RuPay, Amex)</li>
+<li><code>GENERATE_REVERSAL_REC</code> — generates the reversal record into TRANSACTION_HIST</li>
+<li><code>AGED_TRAN_MAIN_PARALLEL</code> — parallel variant by product type</li>
+</ul>
+</div>
+</section>
+
+<section id="ipm">
+<h2>12. IPM Incoming (Clearing File from MasterCard)</h2>
+<div class="biz"><strong>Business:</strong> MasterCard sends a daily "IPM" (Integrated Product Messages) clearing file containing every transaction that needs to be settled, including chargebacks, second presentments, fees and the settlement totals. The issuer must consume it, match it to authorisations, and update its ledger.</div>
+<div class="tech"><strong>Flow:</strong>
+<ol>
+<li>Java <code>IPMFileUploadHandler</code> (BATCH_DEFINITION=<code>IPM_INCOMING</code>) parses the file into <code>IPM_INCOMING_T</code>.</li>
+<li><code>ELT_IPM_PROCESSING_PKG.START_INCOMING_PROCESSING_P</code> orchestrates downstream packages in fixed order:</li>
+</ol>
+</div>
+<table>
+<tr><th>Step</th><th>Package . Procedure</th><th>What it does</th></tr>
+<tr><td>1</td><td><code>Incoming_File_Verification</code></td><td>File structure validation</td></tr>
+<tr><td>2</td><td><code>Process_Trailer_P</code></td><td>Hash count / amount validation</td></tr>
+<tr><td>3</td><td><code>Process_Header_P</code></td><td>Reads MTI 1644, function 697</td></tr>
+<tr><td>4</td><td><code>ELT_IPM_REJECT_PKG.Process_Reject_P</code></td><td>Flags invalid records</td></tr>
+<tr><td>5</td><td><code>PROCESS_EXPECTION_P</code></td><td>Exception records</td></tr>
+<tr><td>6</td><td><code>ELT_IPM_FIRST_PRES_PKG.Process_First_Presentment_P</code></td><td>Clearing for purchase/refund</td></tr>
+<tr><td>7</td><td><code>ELT_IPM_ADDENDUM_PKG.Process_Addendum_P</code></td><td>Addendum records</td></tr>
+<tr><td>8</td><td><code>ELT_IPM_CHRGBK_PKG.Process_Chargeback_P</code></td><td>Chargebacks</td></tr>
+<tr><td>9</td><td><code>ELT_IPM_RET_RES_PKG.Process_Retrieval_Res_P</code></td><td>Retrieval responses</td></tr>
+<tr><td>10</td><td><code>ELT_IPM_SECOND_PRES_PKG.Process_Second_Pres_P</code></td><td>Re-presentment after chargeback</td></tr>
+<tr><td>11</td><td><code>ELT_IPM_ARBITRATION_PKG.Process_Arbitration_P</code></td><td>Arbitration</td></tr>
+<tr><td>12</td><td><code>ELT_IPM_FEES_PKG.Process_Fees_P</code></td><td>Network fees</td></tr>
+<tr><td>13</td><td><code>ELT_IPM_SETTLEMENT_PKG.Process_Settlement_P</code></td><td>Settlement records</td></tr>
+<tr><td>14</td><td>Update <code>BATCHLOG</code></td><td>Record counts + commit</td></tr>
+</table>
+</section>
+
+<section id="firstpres">
+<h2>13. First Presentment</h2>
+<div class="biz"><strong>Business:</strong> "First time the merchant presents this txn for money." Match clearing record back to original authorisation; debit cardholder, credit merchant via network.</div>
+<div class="tech"><strong>Package:</strong> <code>ELT_IPM_FIRST_PRES_PKG</code>
+<ul>
+<li><code>PROCESS_FIRST_PRESENTMENT_P</code> — main loop reading <code>IPM_INCOMING_T</code></li>
+<li><code>PROCESS_FEE_PRESENTMENT_P</code> — fee presentments</li>
+<li><code>TRANS_HIST_INS_P</code> — inserts into <code>TRANSACTION_HIST</code></li>
+<li><code>IS_DUPLICATE_PRES_P</code> — duplicate detection</li>
+<li><code>GET_IRD</code> — Interchange Rate Designator</li>
+<li><code>GENERATE_FIRST_PRESENTMENT_P</code> — used for IPM <em>outgoing</em></li>
+</ul>
+Working types: <code>TRANSACTION_HIST%ROWTYPE</code>, <code>POTENTIAL_CHARGEBACK%ROWTYPE</code>.</div>
+</section>
+
+<section id="secondpres">
+<h2>14. Second Presentment</h2>
+<div class="biz"><strong>Business:</strong> Merchant disputes a chargeback raised by issuer and re-presents the transaction with evidence.</div>
+<div class="tech"><strong>Package:</strong> <code>ELT_IPM_SECOND_PRES_PKG</code>
+<ul>
+<li><code>PROCESS_SECOND_PRES_P</code> — main</li>
+<li><code>VALIDATE_2NDPRES_REASON_CD_P</code> — reason code check</li>
+<li><code>GET_LIMIT_DATE_P</code> / <code>CHK_TIME_FRAME_P</code> — time-frame compliance</li>
+<li><code>GENERATE_SECOND_PRES_P</code> — outgoing variant</li>
+<li><code>IS_DUPLICATE_2ND_PRES_P</code></li>
+</ul>
+</div>
+</section>
+
+<section id="settle">
+<h2>15. Settlement</h2>
+<div class="biz"><strong>Business:</strong> Reconcile the net position with MasterCard for the day — how much the issuer owes the network.</div>
+<div class="tech"><strong>Package:</strong> <code>ELT_IPM_SETTLEMENT_PKG.PROCESS_SETTLEMENT_P</code> — consumes the settlement-message records from <code>IPM_INCOMING_T</code>.</div>
+</section>
+
+<section id="matching">
+<h2>16. Matching Batch</h2>
+<div class="biz"><strong>Business:</strong> Match presentments back to the original authorisations to update each authorisation's "matched" state.</div>
+<div class="tech"><code>PKG_BATCHES.FNC_MATCHING</code> reads BATCH_DEFINITION for batch mnemonic, then walks <code>TRANSACTIONS</code> ↔ <code>TRANSACTION_HIST</code> to mark matches.</div>
+</section>
+
+<section id="downloads">
+<h2>17. Download / Dump Packages</h2>
+<table>
+<tr><th>Package</th><th>Procedure</th><th>What</th></tr>
+<tr><td><code>PKG_AUTHORIZATION_DUMP</code></td><td><code>AUTHORIZATION_DOWNLOAD_BATCH</code></td><td>Export authorisations to flat file.</td></tr>
+<tr><td><code>PKG_TRANSACTION_DUMP</code></td><td><code>TRANSACTION_DOWNLOAD_BATCH</code> / <code>CR_TRANSACTION_DOWNLOAD_BATCH</code></td><td>Export posted txns (debit / credit).</td></tr>
+<tr><td><code>PKG_NON_FINANCIAL_DUMP</code></td><td><code>FNC_NONFIN_DOWNLOAD</code></td><td>Non-financial events (PIN change, tokenisation).</td></tr>
+</table>
+</section>
+
+<section id="tables">
+<h2>18. Key Tables</h2>
+<table>
+<tr><th>Table</th><th>Role</th></tr>
+<tr><td><code>TRANSACTIONS</code></td><td>Live authorised transactions awaiting clearing/posting.</td></tr>
+<tr><td><code>TRANSACTION_HIST</code></td><td>Posted/cleared transactions — the ledger.</td></tr>
+<tr><td><code>IPM_INCOMING_T</code></td><td>Staging for MasterCard IPM clearing file. Cols: <code>IPI_JOB_ID</code>, <code>IPI_MTI_CD</code>, <code>IPI_PAN_CD</code>, <code>IPI_TRAN_AMT</code>, <code>IPI_SETTLE_AMT</code>, <code>IPI_MCC_CD</code>, <code>IPI_ARN_CD</code>, <code>IPI_FUNCTION_CODE_NUM</code>, <code>IPI_PROCESSING_STATUS</code>…</td></tr>
+<tr><td><code>DEVICE</code></td><td>Card / device master. Links to WALLET and CLIENT. <code>STATUS_CODE</code> drives lifecycle.</td></tr>
+<tr><td><code>WALLET</code></td><td>Account balance, limits, admin status. Updated on posting.</td></tr>
+<tr><td><code>CLIENT</code></td><td>Cardholder KYC, identity.</td></tr>
+<tr><td><code>PROGRAM</code></td><td>Product config (credit/prepaid/debit), fee plans, limits.</td></tr>
+<tr><td><code>INSTITUTION</code></td><td>Bank config, timezone, network settings.</td></tr>
+<tr><td><code>MCC</code></td><td>Merchant Category Codes — used for limit/fee/risk rules.</td></tr>
+<tr><td><code>TRANSACTION_DEFINITION</code></td><td>Maps txn codes (01=Purchase, 04=Cash, 10=Refund, FC=Fee Collection…) to behaviour (sign, financial flag, network codes).</td></tr>
+<tr><td><code>BATCHLOG</code></td><td>Audit of every batch run — <code>JOB_ID</code>, <code>JOB_STATUS_CD</code>, counts, timestamps, file names, <code>PRIVATE_FIELD_1..20</code>.</td></tr>
+<tr><td><code>BATCH_DEFINITION</code></td><td>Master config — maps <code>BATCH_ID</code> → <code>PROCEDURE_NAME</code> / <code>JAVA_CLASS_NAME</code>.</td></tr>
+</table>
+</section>
+
+<section id="batchlog">
+<h2>19. BATCHLOG Lifecycle</h2>
+<ol>
+<li><strong>Trigger:</strong> CSR Portal → <em>Process Batches</em> (page <code>BATPRO01</code>) or external scheduler.</li>
+<li><strong>Insert:</strong> New BATCHLOG row, <code>JOB_STATUS_CD=0</code> (running), <code>JOB_START_DTTM</code>, params in <code>PRIVATE_FIELD_1..20</code> (e.g. <code>PRIVATE_FIELD_14</code> = business date).</li>
+<li><strong>Execute:</strong> Calls <code>PROCEDURE_NAME</code> from BATCH_DEFINITION for that <code>BATCH_ID</code>.</li>
+<li><strong>Complete:</strong> Update <code>JOB_END_DTTM</code>, <code>JOB_STATUS_CD</code> (1=success, 2=failed), <code>REC_READ_CNT</code>, <code>REC_PROC_CNT</code>, <code>REC_REJECT_CNT</code>.</li>
+</ol>
+<h3>Important BATCH_DEFINITION entries</h3>
+<table>
+<tr><th>BATCH_ID</th><th>Handler</th><th>Purpose</th></tr>
+<tr><td><code>IPM_INCOMING</code></td><td>Java IPMFileUploadHandler</td><td>Load IPM file into IPM_INCOMING_T</td></tr>
+<tr><td><code>IPM_OUTGOING</code></td><td>Java IPMFileDownloadHandler</td><td>Generate IPM outgoing file</td></tr>
+<tr><td><code>PRE_CLR</code></td><td>PKG_BATCHES.FNC_PRECLEARING</td><td>TRANSACTIONS → TRANSACTION_HIST</td></tr>
+<tr><td><code>AGEING_BATCH</code></td><td>PKG_BATCHES.FNC_AGEING</td><td>Reverse aged auths</td></tr>
+<tr><td><code>MATCHING_BATCH</code></td><td>PKG_BATCHES.FNC_MATCHING</td><td>Match presentments ↔ auths</td></tr>
+<tr><td><code>AUTHORIZATION_DOWNLOAD</code></td><td>PKG_BATCH_DOWNLOAD.AUTHORIZATION_DOWNLOAD</td><td>Auth dump file</td></tr>
+<tr><td><code>TRANSACTION_DOWNLOAD</code></td><td>PKG_BATCH_DOWNLOAD.TRANSACTION_DOWNLOAD</td><td>Txn dump file</td></tr>
+<tr><td><code>NON_FINANCIAL_DOWNLOAD</code></td><td>PKG_BATCH_DOWNLOAD.FNC_NONFIN_DOWNLOAD</td><td>Non-fin dump</td></tr>
+<tr><td><code>DAILY</code></td><td>PKG_BATCHES.FNC_CUTOFF_DAILY</td><td>Credit EOD</td></tr>
+<tr><td><code>EOD</code></td><td>PKG_BATCHES.FNC_END_OF_DAY</td><td>Prepaid EOD</td></tr>
+</table>
+</section>
+
+<section id="csr">
+<h2>20. CSR Portal Screen Map (WEB_MENUS / WEB_REPORTS)</h2>
+<table>
+<tr><th>Screen</th><th>Action</th><th>Purpose</th></tr>
+<tr><td>Process Batches</td><td><code>BATPRO01</code></td><td>Launch any batch manually</td></tr>
+<tr><td>Batch Job History</td><td><code>CESE01</code></td><td>Past batch runs from BATCHLOG</td></tr>
+<tr><td>Batch Definition</td><td><code>SYA001</code></td><td>Configure batch procedures &amp; file paths</td></tr>
+<tr><td>Transaction Search</td><td><code>ISTRA0S1</code></td><td>Search auth + posted txns</td></tr>
+<tr><td>Settled Transaction</td><td><code>ISTRA0S2</code></td><td>View posted txns (TRANSACTION_HIST)</td></tr>
+<tr><td>Unsettled Transaction</td><td><code>ISTRA0S3</code></td><td>View auths awaiting clearing (TRANSACTIONS)</td></tr>
+<tr><td>Authorization Search</td><td><code>SERA02</code></td><td>Search auth records</td></tr>
+<tr><td>Settlement Confirmation</td><td><code>AGA002</code></td><td>Confirm settlement with network</td></tr>
+<tr><td>IPM File Rejected Record Report</td><td><code>IPMRRO</code></td><td>Rejected IPM records</td></tr>
+</table>
+</section>
+
+<section id="moneyflow">
+<h2>21. Money Flow &amp; Fee Split — A Worked Example</h2>
+
+<div class="biz"><strong>Scenario:</strong> Cardholder Ravi (MI-issued MasterCard, HDFC = issuing bank) buys groceries for <strong>₹1,000</strong> at BigBasket store. BigBasket's POS belongs to ICICI (acquiring bank). Network = MasterCard.</div>
+
+<h3>Step 1 — The Swipe (Authorization, real-time)</h3>
+<div class="flow">Ravi swipes ₹1,000
+   │
+   ▼
+ICICI POS  ──ISO 8583 0100 (DE-04 = 000000100000)──▶  MasterCard (MIP)
+                                                            │
+                                                            ▼
+                                                MI Issuing (HDFC's processor)
+                                                ├─ DE-02 PAN check
+                                                ├─ DE-14 expiry check
+                                                ├─ HSM verifies PIN/CVV
+                                                ├─ WALLET balance check (₹1,000 hold)
+                                                └─ inserts row into TRANSACTIONS
+                                                            │
+                                  DE-39 = 00 (Approved)  ◀──┘
+   ▲
+   │
+ICICI POS prints "APPROVED" → BigBasket hands over groceries</div>
+<p><span class="pill">Time taken</span> &lt; 2 seconds. <strong>No money has moved yet</strong> — only a hold on Ravi's account.</p>
+
+<h3>Step 2 — The Money Split (who keeps how much)</h3>
+<p>Although Ravi paid <strong>₹1,000</strong>, the merchant does <em>not</em> get ₹1,000. The amount is split between three fee buckets that flow opposite to the goods.</p>
+
+<table>
+<tr><th>Fee</th><th>Paid by</th><th>Paid to</th><th>Typical %</th><th>Our example</th></tr>
+<tr><td><strong>Interchange Fee</strong></td><td>Acquirer (ICICI)</td><td>Issuer (HDFC)</td><td>1.0% – 2.0%</td><td>₹15.00 (1.50%)</td></tr>
+<tr><td><strong>Scheme / Network Fee</strong></td><td>Both acquirer &amp; issuer</td><td>MasterCard</td><td>0.05% – 0.15%</td><td>₹1.00 (0.10%)</td></tr>
+<tr><td><strong>Acquirer Markup</strong></td><td>Merchant (BigBasket)</td><td>Acquirer (ICICI)</td><td>0.3% – 0.8%</td><td>₹4.00 (0.40%)</td></tr>
+<tr><td><strong>MDR (total deduction)</strong></td><td>Merchant</td><td>= sum of above</td><td>≈ 1.5% – 2.5%</td><td><strong>₹20.00 (2.00%)</strong></td></tr>
+</table>
+
+<div class="flow">                     ₹1,000  (Ravi pays)
+                        │
+                        ▼
+              ┌─────────────────┐
+              │   HDFC (Issuer) │  bills Ravi:  ₹1,000   ← Billing Amount on statement
+              │                 │  pays network: ₹985 (= 1000 − 15 interchange earned)
+              └─────────┬───────┘
+                        │  net settlement
+                        ▼
+              ┌─────────────────┐
+              │   MasterCard    │  keeps ₹1.00 scheme fee
+              │                 │  routes ₹984 to ICICI
+              └─────────┬───────┘
+                        ▼
+              ┌─────────────────┐
+              │ ICICI (Acquirer)│  keeps ₹4 markup
+              │                 │  credits BigBasket: ₹980  ← Merchant payout
+              └─────────────────┘
+
+  Ravi pays         : ₹1,000
+  Merchant gets     :   ₹980   (₹20 lost to MDR)
+  HDFC earns        :    ₹15   (interchange)
+  MasterCard earns  :     ₹1   (scheme fee)
+  ICICI earns       :     ₹4   (markup)</div>
+
+<h3>Step 3 — Key Amount Fields (ISO 8583 / IPM)</h3>
+<table>
+<tr><th>Field</th><th>Meaning</th><th>Our example</th></tr>
+<tr><td><strong>Transaction Amount (DE-04)</strong></td><td>What the cardholder paid in <em>merchant's</em> currency.</td><td>INR 1,000.00</td></tr>
+<tr><td><strong>Billing Amount (DE-06)</strong></td><td>What the issuer bills the cardholder in <em>cardholder's</em> currency. = Transaction Amount × FX, if different currency.</td><td>INR 1,000.00 (domestic, same currency)</td></tr>
+<tr><td><strong>Settlement Amount (DE-05 / IPM PDS 0148)</strong></td><td>The net amount the issuer must settle with the network = Transaction Amount − interchange earned + scheme fee.</td><td>INR 985.00</td></tr>
+<tr><td><strong>Interchange Amount</strong></td><td>Issuer's earning from acquirer.</td><td>INR 15.00</td></tr>
+<tr><td><strong>Conversion Rate (DE-09 / DE-10)</strong></td><td>FX rate used between txn ↔ settle, txn ↔ billing currencies.</td><td>1.0 (no FX)</td></tr>
+</table>
+
+<div class="warn"><strong>International txn variant:</strong> If Ravi paid USD 12 in Singapore — DE-04 = USD 12.00, DE-06 (Billing) = INR ~1,000 (after issuer FX + cross-currency markup ~3.5%), DE-05 (Settlement) = USD value MasterCard uses to settle. Ravi's statement shows <strong>only the Billing Amount</strong>.</div>
+
+<h3>Step 4 — How MI Issuing Records This</h3>
+<table>
+<tr><th>Stage</th><th>Where it lands</th><th>Status</th></tr>
+<tr><td>Authorisation approved</td><td><code>TRANSACTIONS</code> row (DE-04 = TRAN_AMT, DE-06 = BILL_AMT, network response stored)</td><td><span class="pill orange">AUTH / pending</span></td></tr>
+<tr><td>WALLET hold applied</td><td><code>WALLET</code> available balance reduced by ₹1,000</td><td>Hold</td></tr>
+<tr><td>Next day — MasterCard sends IPM file</td><td>Java loads → <code>IPM_INCOMING_T</code> with <code>IPI_TRAN_AMT</code>, <code>IPI_SETTLE_AMT</code>, <code>IPI_MCC_CD</code>, <code>IPI_ARN_CD</code></td><td>Staged</td></tr>
+<tr><td>First Presentment matched</td><td><code>ELT_IPM_FIRST_PRES_PKG.PROCESS_FIRST_PRESENTMENT_P</code> → <code>TRANSACTION_HIST</code> insert with billing/settlement amounts &amp; IRD</td><td><span class="pill green">CLEARED</span></td></tr>
+<tr><td>Pre-clearing posts the auth</td><td><code>ELT_TRANS_PRE_CLEARING.INS_TRANSACTION_HIST_AUTHO</code> moves matched auth → history; <code>INSERT_GST_VALID_TRANS</code> adds GST on any fee</td><td>Posted</td></tr>
+<tr><td>If no clearing arrives in time</td><td><code>ELT_AGED_TRAN</code> generates reversal → hold released, Ravi's balance restored</td><td><span class="pill red">Reversed</span></td></tr>
+<tr><td>Settlement file</td><td><code>ELT_IPM_SETTLEMENT_PKG.PROCESS_SETTLEMENT_P</code> reconciles net = ₹985 owed to MasterCard for the day</td><td>Settled</td></tr>
+<tr><td>Statement (credit card)</td><td>Billing module reads <code>TRANSACTION_HIST</code> → statement line: <strong>BigBasket — ₹1,000</strong></td><td>Billed</td></tr>
+</table>
+
+<h3>Step 5 — Who Sees Which Amount?</h3>
+<table>
+<tr><th>Actor</th><th>Sees</th><th>Why</th></tr>
+<tr><td>Cardholder (Ravi)</td><td>₹1,000 (Billing Amount)</td><td>Statement shows DE-06; he doesn't see splits.</td></tr>
+<tr><td>Merchant (BigBasket)</td><td>₹980 net credit</td><td>Settlement after MDR deduction by acquirer.</td></tr>
+<tr><td>Acquirer (ICICI)</td><td>Pays ₹984 to network, earns ₹4 markup</td><td>Acts as collector.</td></tr>
+<tr><td>Network (MasterCard)</td><td>₹1 scheme fee + routing</td><td>Provides rails.</td></tr>
+<tr><td>Issuer (HDFC via MI)</td><td>Settles ₹985, earns ₹15 interchange, bills Ravi ₹1,000</td><td>Funds the txn upfront, earns interchange.</td></tr>
+</table>
+
+<div class="biz"><strong>Bottom line:</strong> Interchange is the issuer's reward for taking the credit risk and providing the card. MDR is what merchants ultimately pay to be in the card-accepting ecosystem. The cardholder is always charged the full Transaction/Billing amount — the splits happen behind the scenes between the four banks/network.</div>
+
+</section>
+
+<section id="totalflow">
+<h2>22. Total Business Flow — End-to-End Narrative</h2>
+
+<div class="biz"><strong>Goal of this section:</strong> Tell the <em>complete</em> story of a card transaction in MI Issuing — from a bank deciding to launch a credit card, through onboarding a customer, issuing a card, every kind of swipe/refund/EMI/dispute, all the way to monthly statement and regulatory reporting — grounded in the actual schema (<strong>1,901 tables, 504 packages, 711 functions, 38 views</strong>).</div>
+
+<h3>Stage A — Institution &amp; Program Setup (one-time)</h3>
+<table>
+<tr><th>Activity</th><th>Tables</th><th>Packages</th></tr>
+<tr><td>Bank onboards into MI</td><td><code>INSTITUTION</code>, <code>BANK</code>, <code>BIN</code>, <code>NETWORK</code></td><td><code>PKG_PRODUCTION</code>, <code>PKG_PRODUCTION_CONSTANTS</code></td></tr>
+<tr><td>Define products (Credit/Debit/Prepaid) &amp; programs</td><td><code>PROGRAM</code> (PROGRAM_TYPE 1–13), <code>PRODUCT</code>, <code>FEE_PLAN</code>, <code>LIMIT_PLAN</code>, <code>MCC</code></td><td><code>PKG_PROGRAM_UPGRADE</code></td></tr>
+<tr><td>Define batches &amp; schedules</td><td><code>BATCH_DEFINITION</code>, <code>BATCHLOG</code>, <code>JOB_*</code></td><td><code>PKG_BATCH_CONSTANTS</code>, <code>PKG_BATCH_DOWNLOAD</code></td></tr>
+<tr><td>Define transaction codes</td><td><code>TRANSACTION_DEFINITION</code> (170 codes)</td><td><code>PKG_TRANSACTION_TYPE_DOWNLOAD</code></td></tr>
+<tr><td>System parameters / codes</td><td><code>SYSTEM_CODES</code>, <code>CONFIG_*</code>, <code>PARAM_*</code></td><td><code>DECLARATION_CST</code>, <code>AUTH_CONSTANTS</code></td></tr>
+<tr><td>CSR portal screens</td><td><code>WEB_MENUS</code>, <code>WEB_REPORTS</code>, <code>USER_*</code>, <code>ROLE_*</code></td><td><code>PKG_API_ROLE_ADMINISTRATION</code></td></tr>
+</table>
+
+<h3>Stage B — Cardholder Onboarding</h3>
+<table>
+<tr><th>Activity</th><th>Tables</th><th>Packages</th></tr>
+<tr><td>Application capture (branch / online / agent)</td><td><code>CLIENT</code> (~170 cols incl. KYC, occupation, income, nominee), <code>CLIENT_ADDRESS</code></td><td><code>PKG_APPLICATION_PROCESSING</code>, <code>CUSTOMER_BOARIDING_API</code></td></tr>
+<tr><td>KYC + Aadhaar + CIBIL</td><td><code>KYC_*</code></td><td><code>PKG_KYC_UPDATE</code>, <code>PKG_AADHAR_VALIDATION</code>, <code>ECA_CIBIL_FILE_UPLOAD</code></td></tr>
+<tr><td>Application scoring &amp; credit-limit assignment</td><td><code>APP_SCORING_*</code></td><td><code>APP_APPLICATION_SCORING</code>, <code>ECA_APP_CREDIT_LIMIT</code>, <code>ECA_APP_RISK_ANALYSIS</code></td></tr>
+<tr><td>Agent onboarding</td><td><code>AGENT_*</code>, <code>INVENTORY_*</code></td><td><code>PKG_AGENT</code>, <code>PKG_AGT_APP_PROCESSING</code>, <code>PKG_BULK_UPLOAD_BRANCH_AGENT</code></td></tr>
+</table>
+
+<h3>Stage C — Card / Device Issuance</h3>
+<table>
+<tr><th>Activity</th><th>Tables</th><th>Packages</th></tr>
+<tr><td>Generate PAN, link to CLIENT &amp; PROGRAM</td><td><code>DEVICE</code> (status 0–99, see codes table), <code>CARD_*</code></td><td><code>PKG_DEVICE_MANAGEMENT</code>, <code>PKG_DEVICE_RANGE_VALIDATION</code></td></tr>
+<tr><td>Create wallet (balance bucket)</td><td><code>WALLET</code>, <code>BALANCE</code>, <code>ACCOUNT</code></td><td><code>PKG_WALLET_MANAGEMENT</code>, <code>PKG_WALLET_UPDATE_UPLOAD</code></td></tr>
+<tr><td>PIN generation &amp; delivery</td><td><code>PIN_*</code>, <code>PIN_FILE_*</code></td><td><code>PKG_PINSET_API</code>, <code>PKG_PIN_FILE_ACK_UPLOAD</code>, <code>PKG_PIN_OVER_SMS</code></td></tr>
+<tr><td>Card activation</td><td><code>DEVICE.STATUS_CODE</code> 11 → 0</td><td><code>PKG_DEVICE_ACTIVATION_ALERT</code></td></tr>
+<tr><td>Tokenisation (digital wallets, MDES/VTS)</td><td><code>TOKEN_*</code>, <code>3DS_*</code></td><td><code>PKG_TOKEN_AUTH</code>, <code>PKG_VISA_TOKEN_SERVICE</code>, <code>PKG_CA_TECH_ENROLLMENT</code></td></tr>
+</table>
+
+<h3>Stage D — Real-Time Authorization (OLTP)</h3>
+<p>When the cardholder swipes/taps/enters card, the OLTP path runs in &lt; 2 seconds.</p>
+<table>
+<tr><th>Step</th><th>What happens</th><th>Tables touched</th><th>Packages</th></tr>
+<tr><td>1</td><td>ISO 8583 arrives via MIP/VAP/GLOBE/NPCI mapper</td><td>—</td><td>(Java OLTP / TM)</td></tr>
+<tr><td>2</td><td>PAN looked up, DEVICE status checked, BIN routing</td><td><code>DEVICE</code>, <code>BIN</code>, <code>CLIENT</code></td><td><code>PKG_DEVICE_AUTHORIZATION</code>, <code>PKG_DEVICE_AUTHO_WRAPPER</code></td></tr>
+<tr><td>3</td><td>PIN/CVV/Chip verified via HSM</td><td>—</td><td><code>PKG_PINSET_AUTH</code>, <code>PKG_PINSET_AUTH_CHP</code></td></tr>
+<tr><td>4</td><td>Limit &amp; balance check (credit/cash/travel)</td><td><code>WALLET</code>, <code>LIMIT_PLAN</code></td><td><code>PKG_AUTH_LIMIT_VALIDATION</code>, <code>PKG_AUTH_DBT_LIMIT_UPDATION</code>, <code>PKG_AUTH_TRAVEL_LIMIT_VALID</code></td></tr>
+<tr><td>5</td><td>Fraud / FRM screening (Brighterion)</td><td><code>FRM_*</code></td><td><code>FRAUD_WRITE_OFF</code>, <code>PKG_BRIGHTERION_EXTRACT</code>, <code>PKG_AMEX_FRAUD_PROC</code></td></tr>
+<tr><td>6</td><td>Online fee &amp; surcharge calc (UPI/MPQR)</td><td><code>FEE_PLAN</code></td><td><code>PKG_CALCULATE_ONLINE_FEES</code></td></tr>
+<tr><td>7</td><td>Decision: approve / decline; AUTH inserted into TRANSACTIONS</td><td><code>TRANSACTIONS</code></td><td><code>PKG_ONLINE_AUTHORIZATION</code>, <code>PKG_TRANSACTION_INSERT</code>, <code>PKG_TRANSACTION_HOLD</code></td></tr>
+<tr><td>8</td><td>Response (DE-39 = 00) returned to network</td><td>—</td><td>(TM)</td></tr>
+<tr><td>9</td><td>SAF stores reversal/advice if CBS down</td><td><code>SAF_*</code></td><td><code>ELT_GENERATE_ADVICE</code>, <code>PKG_AUTHOR_ADVICE</code></td></tr>
+<tr><td>10</td><td>If reversal arrives → release hold</td><td><code>TRANSACTIONS</code></td><td><code>PKG_TRANSACTION_REVERSAL</code>, <code>BULK_REVERSAL_PROCESSING</code></td></tr>
+</table>
+
+<h3>Stage E — End-of-Day Cutoff &amp; Pre-Clearing</h3>
+<p>After the cutoff, online transactions still in <code>TRANSACTIONS</code> need to be posted to the ledger (<code>TRANSACTION_HIST</code>).</p>
+<table>
+<tr><th>Batch</th><th>Driver</th><th>Worker packages</th></tr>
+<tr><td><code>PRE_CLR</code></td><td><code>PKG_BATCHES.FNC_PRECLEARING</code></td><td><code>ELT_TRANS_PRE_CLEARING</code> (GENERAL_PRE_CLEARING, INS_TRANSACTION_HIST_AUTHO, INSERT_DEVICE_FEES_TO_TXN_HIST, INSERT_GST_VALID_TRANS, INSERT_NONFINANCIAL_TXNFEES, FNC_GERERATE_UPI_SURCHARGE, FNC_AGENT_PRE_CLEARING, GENERATE_PARTIAL_REVERSAL)</td></tr>
+<tr><td><code>EOD</code> (Prepaid)</td><td><code>PKG_BATCHES.FNC_END_OF_DAY</code></td><td><code>ELT_BALANCE</code>, <code>ELT_PREPAID_GL</code>, <code>ELT_PROCESS_GL</code></td></tr>
+<tr><td><code>DAILY</code> (Credit)</td><td><code>PKG_BATCHES.FNC_CUTOFF_DAILY</code></td><td><code>ELT_CR_CUTOFF</code>, <code>ELT_CR_CUTOFF_TUNNED</code>, <code>ELT_CR_CALCUL</code>, <code>ELT_CUTOFF_FOLLOW_UP</code>, <code>PKG_CMS_EOD_BATCH</code></td></tr>
+<tr><td><code>AGEING_BATCH</code></td><td><code>PKG_BATCHES.FNC_AGEING</code></td><td><code>ELT_AGED_TRAN</code> (AGED_TRAN_MAIN, FNC_GET_PRESENTMENT_TIME_LIMIT, GENERATE_REVERSAL_REC)</td></tr>
+</table>
+
+<h3>Stage F — Network Clearing Files (per-network ingestion)</h3>
+<table>
+<tr><th>Network</th><th>Inbound file</th><th>Staging table</th><th>Processor package</th></tr>
+<tr><td>MasterCard</td><td>IPM</td><td><code>IPM_INCOMING_T</code></td><td><code>ELT_IPM_PROCESSING_PKG.START_INCOMING_PROCESSING_P</code> → orchestrates 15 ELT_IPM_* sub-packages</td></tr>
+<tr><td>Visa</td><td>BASE II / VSS</td><td><code>VISA_*</code></td><td><code>ELT_VISA_MAIN</code>, <code>ELT_VISA_LOAD_IN_1..4</code>, <code>ELT_VISA_PROCESSING_IN_0</code>, <code>ELT_VISA_IN_CALCUL</code>, <code>PKG_VISA_RAW_DATA_UPLOAD</code>, <code>PKG_VISA_BIN_UPLOAD</code></td></tr>
+<tr><td>RuPay</td><td>NPCI ISO files</td><td><code>RUPAY_*</code></td><td><code>PKG_RUPAY_MAIN</code>, <code>PKG_RUPAY_INCOMING</code>, <code>PKG_RUPAY_OUTGOING</code>, <code>PKG_RUPAY_RECON</code>, <code>PKG_RUPAY_ACK</code></td></tr>
+<tr><td>Amex</td><td>Amex EPS</td><td><code>AMEX_*</code></td><td><code>PKG_AMEX_INCOMING</code>, <code>PKG_AMEX_OUTGOING</code>, <code>PKG_AMEX_DATA_COLLECTION</code>, <code>PKG_AMEX_TXN_MATCHING</code></td></tr>
+<tr><td>UPI</td><td>TTUM / DRC</td><td><code>UPI_*</code></td><td><code>PKG_UPI_REQUEST</code>, <code>PKG_UPI_RECONCILIATION</code>, <code>PKG_UPI_DRC_SETTLEMENT</code>, <code>PKG_UPI_TXN_TTUM_DOWNLOAD</code></td></tr>
+</table>
+
+<h3>Stage G — MasterCard IPM Sub-Processors (all 15 packages)</h3>
+<table>
+<tr><th>Package</th><th>Business role</th></tr>
+<tr><td><code>ELT_IPM_PROCESSING_PKG</code></td><td>Orchestrator (START_INCOMING_PROCESSING_P / START_OUTGOING_GENERATION_P)</td></tr>
+<tr><td><code>ELT_IPM_GLOBAL_PKG</code></td><td>Shared globals/constants</td></tr>
+<tr><td><code>ELT_IPM_GEN_TOOLS_PKG</code></td><td>General utilities (date, MTI, function code)</td></tr>
+<tr><td><code>ELT_IPM_PDS_TOOLS_PKG</code></td><td>PDS (Private Data Subelement) parsing</td></tr>
+<tr><td><code>ELT_IPM_CARD_TOOLS_PKG</code></td><td>PAN / device lookups</td></tr>
+<tr><td><code>ELT_IPM_REJECT_PKG</code></td><td>Reject invalid records (Process_Reject_P)</td></tr>
+<tr><td><code>ELT_IPM_FIRST_PRES_PKG</code></td><td>First Presentment processing &amp; outgoing</td></tr>
+<tr><td><code>ELT_IPM_SECOND_PRES_PKG</code></td><td>Second Presentment (re-presentment) processing</td></tr>
+<tr><td><code>ELT_IPM_CHRGBK_PKG</code></td><td>Chargeback raise / processing</td></tr>
+<tr><td><code>ELT_IPM_RET_REQ_PKG</code></td><td>Retrieval Request (issuer asks acquirer for proof)</td></tr>
+<tr><td><code>ELT_IPM_RET_RES_PKG</code></td><td>Retrieval Response handling</td></tr>
+<tr><td><code>ELT_IPM_ADDENDUM_PKG</code></td><td>Addendum records (hotel/car-rental incremental)</td></tr>
+<tr><td><code>ELT_IPM_FEES_PKG</code></td><td>Network fees processing</td></tr>
+<tr><td><code>ELT_IPM_ARBITRATION_PKG</code></td><td>Arbitration case handling</td></tr>
+<tr><td><code>ELT_IPM_SETTLEMENT_PKG</code></td><td>Settlement message processing</td></tr>
+</table>
+
+<h3>Stage H — Matching &amp; General Ledger</h3>
+<table>
+<tr><th>Activity</th><th>Tables</th><th>Packages</th></tr>
+<tr><td>Match clearing back to original auth</td><td><code>TRANSACTIONS</code> ↔ <code>TRANSACTION_HIST</code></td><td><code>PKG_BATCHES.FNC_MATCHING</code>, <code>ELT_MATCHING</code>, <code>ELT_MATCHING_SP</code>, <code>ELT_TRANS_CHECK_MATCHING</code>, <code>MATCHING_BATCH</code></td></tr>
+<tr><td>Post to GL (debit/credit double entry)</td><td><code>GL_*</code>, <code>LEDGER_*</code>, <code>POSTING_*</code></td><td><code>ELT_PROCESS_GL</code>, <code>ELT_GL_ACCOUNT</code>, <code>ELT_GL_FEES</code>, <code>ELT_GL_MERCHANT</code>, <code>ELT_GL_SUSPENSE</code>, <code>ELT_PREPAID_GL</code></td></tr>
+</table>
+
+<h3>Stage I — Billing &amp; Statement (Credit only)</h3>
+<table>
+<tr><th>Activity</th><th>Tables</th><th>Packages</th></tr>
+<tr><td>Fee &amp; interest calculation</td><td><code>FEE_*</code>, <code>TAX_*</code>, <code>GST_*</code>, <code>INTEREST_*</code></td><td><code>PKG_FEE_PROCESSING</code>, <code>PKG_FEE_PROCESSING_WWW</code>, <code>MASTERCARD_FEE</code></td></tr>
+<tr><td>Statement cycle</td><td><code>STATEMENT_*</code>, <code>STMT_*</code></td><td><code>PKG_STATEMENT</code>, <code>PKG_STATEMENT_DOWNLOAD</code>, <code>ECA_STATEMENT_GENERATION</code>, <code>PKG_TRANS_STATEMENT</code>, <code>PKG_CBS_MINI_STATEMENT</code></td></tr>
+<tr><td>Billing reports</td><td><code>BILL_*</code></td><td><code>PKG_BILLING_REPORT_BATCHES</code></td></tr>
+</table>
+
+<h3>Stage J — Loan / EMI (Credit)</h3>
+<table>
+<tr><th>Activity</th><th>Packages</th></tr>
+<tr><td>EMI conversion / scheduling</td><td><code>PKG_LOAN_BATCHES</code>, <code>PKG_LOAN_CONVERSION</code>, <code>PKG_BULK_EMI_PROCESSING</code>, <code>ECA_EMI_CALC_AND_POST</code></td></tr>
+<tr><td>Restructure / pre-closure</td><td><code>PKG_LOAN_RESTRUCTURE</code></td></tr>
+<tr><td>EMI extract for reporting</td><td><code>PKG_EMI_TRANSACTIONS_DOWNLOAD</code></td></tr>
+</table>
+
+<h3>Stage K — Dispute / Chargeback</h3>
+<table>
+<tr><th>Activity</th><th>Tables</th><th>Packages</th></tr>
+<tr><td>Cardholder raises dispute via CSR</td><td><code>POTENTIAL_CHARGEBACK</code>, <code>CHARGEBACK</code>, <code>RETRIEVAL_REQUEST</code></td><td><code>ELT_CHARGEBACK</code>, <code>ELT_CHARGEBACK_COMMON_1..4</code>, <code>ELT_CHARGEBACK_STOCKER</code></td></tr>
+<tr><td>Visa chargeback lifecycle</td><td><code>VISA_*</code></td><td><code>ELT_CHARGEBACK_VISA_IN_1..3</code>, <code>ELT_CHARGEBACK_VISA_TOOLS_1</code></td></tr>
+<tr><td>Reversal generation</td><td>—</td><td><code>ELT_CHARGEBACK_REVERSAL</code></td></tr>
+</table>
+
+<h3>Stage L — Loyalty &amp; Cashback</h3>
+<table>
+<tr><th>Activity</th><th>Packages</th></tr>
+<tr><td>Points earn / burn calc</td><td><code>LYT_LOYALTY_CALC</code>, <code>LOYALTY_BO</code>, <code>PKG_LOYALTY_DUMP</code></td></tr>
+<tr><td>Instant rewards / cashback</td><td><code>PKG_INSTANT_REWARDS</code>, <code>CASHBACK_UPLOAD</code>, <code>PKG_CASH_BONUS</code></td></tr>
+</table>
+
+<h3>Stage M — Alerts &amp; Notifications</h3>
+<table>
+<tr><th>Activity</th><th>Tables</th><th>Packages</th></tr>
+<tr><td>Txn / due / statement alerts via SMS &amp; e-mail</td><td><code>ALERT_*</code>, <code>NOTIF_*</code></td><td><code>PKG_ALERT_GENERATION</code>, <code>PKG_ALERT_PROCESSING</code>, <code>PKG_ALERT_GENERATION_COLLECT</code>, <code>EMAIL_INTERFACE</code>, <code>PKG_BIRTHDAY_ALERT_CALC</code>, <code>PKG_WALLET_STATUS_ALERTS</code></td></tr>
+</table>
+
+<h3>Stage N — Downloads / Dumps (extract files for reporting &amp; CBS)</h3>
+<table>
+<tr><th>Dump</th><th>Package</th></tr>
+<tr><td>Authorization</td><td><code>PKG_AUTHORIZATION_DUMP</code>, <code>PKG_ACC_STATUS_DOWNLOAD</code>, <code>PKG_ACT_DOWNLOAD</code></td></tr>
+<tr><td>Transaction</td><td><code>PKG_TRANSACTION_DUMP</code>, <code>PKG_BATCH_DOWNLOAD</code></td></tr>
+<tr><td>Non-financial</td><td><code>PKG_NON_FINANCIAL_DUMP</code></td></tr>
+<tr><td>Cardholder / KYC</td><td><code>PKG_CARDHOLDER_DUMP</code>, <code>PKG_KYC_DUMP</code>, <code>PKG_ACCOUNT_DUMP</code>, <code>PKG_ACCOUNT_MASTER_DOWNLOAD</code></td></tr>
+<tr><td>Card map / Stmt</td><td><code>PKG_CARDMAP_FILE_DOWNLOAD</code>, <code>PKG_STATEMENT_DOWNLOAD</code></td></tr>
+<tr><td>MasterCard ABU (Auto Billing Updater)</td><td><code>PKG_ABU_DOWNLOAD</code>, <code>PKG_ABU_MERCHANT_UPLOAD</code>, <code>PKG_ABU_UPLOAD</code></td></tr>
+</table>
+
+<h3>Stage O — Regulatory / Reporting</h3>
+<table>
+<tr><th>Activity</th><th>Packages</th></tr>
+<tr><td>RBI / regulatory reports</td><td><code>PKG_EXTRACT_REGULATORY_REPORTS</code>, <code>CBUAE_REGULATORY_REPORT</code>, <code>PKG_AMLA_REPORT</code>, <code>PKG_AML_REPORTS</code>, <code>ELT_WRITE_CBSL_REPORT</code></td></tr>
+<tr><td>RuPay performance/portfolio</td><td><code>PKG_RUPAY_PORTFOLIO_PERF</code>, <code>PKG_RUPAY_PROD_PERORMANCE</code></td></tr>
+<tr><td>Visa VSS / SDG / VCF</td><td><code>ELT_WRITE_SDG</code>, <code>ELT_WRITE_VCF</code>, <code>ELT_VISA_FORMAT_OUT_1</code></td></tr>
+<tr><td>Adhoc statistics</td><td><code>PKG_ADHOCSTAT</code>, <code>ECA_STATISTIQUES_1..4</code></td></tr>
+</table>
+
+<h3>Stage P — Data Purge &amp; Archival</h3>
+<p><code>MI_PURGE_BANK_DATA</code>, <code>MI_PURGING_DML</code>, <code>PKG_BULK_MASKING</code> — used for retention compliance.</p>
+
+</section>
+
+<section id="txn-codes">
+<h2>23. All Transaction Codes (TRANSACTION_DEFINITION)</h2>
+<p>Sign: <span class="pill red">D</span>=Debit (reduces customer balance), <span class="pill green">C</span>=Credit (increases), <span class="pill">N</span>=Non-financial.</p>
+<table>
+<tr><th>Code</th><th>Wording</th><th>Sign</th></tr>
+<tr><td>01</td><td>Purchase / Auth Completion</td><td>D</td></tr>
+<tr><td>02</td><td>Chargeback Posting</td><td>C</td></tr>
+<tr><td>03</td><td>Cash Advance / Cash at POS / Cash Out</td><td>D</td></tr>
+<tr><td>04</td><td>Cash Withdrawal (ATM)</td><td>D</td></tr>
+<tr><td>05</td><td>Unique Txn</td><td>D</td></tr>
+<tr><td>06</td><td>MoneySend P2P — Cross-border</td><td>D</td></tr>
+<tr><td>07</td><td>MoneySend P2M — Cross-border</td><td>D</td></tr>
+<tr><td>08</td><td>Cashback Without Purchase</td><td>D</td></tr>
+<tr><td>10</td><td>Refund</td><td>C</td></tr>
+<tr><td>11</td><td>Purchase with Cashback</td><td>D</td></tr>
+<tr><td>13</td><td>Address Verification Service</td><td>D</td></tr>
+<tr><td>15</td><td>Installment Pay Data</td><td>D</td></tr>
+<tr><td>16</td><td>Subscription Txn</td><td>D</td></tr>
+<tr><td>18</td><td>Card Account Verification</td><td>D</td></tr>
+<tr><td>20</td><td>Recurring Transaction</td><td>D</td></tr>
+<tr><td>21</td><td>Card Fees</td><td>D</td></tr>
+<tr><td>22</td><td>Transaction Fees</td><td>D</td></tr>
+<tr><td>23</td><td>Markup Fees</td><td>D</td></tr>
+<tr><td>24</td><td>PIN Verification</td><td>N</td></tr>
+<tr><td>26</td><td>Chargeslip Retrieval Fee</td><td>D</td></tr>
+<tr><td>27</td><td>Chargeback Fee</td><td>D</td></tr>
+<tr><td>29</td><td>Surcharge</td><td>D</td></tr>
+<tr><td>30</td><td>Pre-Auth</td><td>D</td></tr>
+<tr><td>31</td><td>Balance Inquiry</td><td>N</td></tr>
+<tr><td>32</td><td>Balance Refund</td><td>D</td></tr>
+<tr><td>34</td><td>Credit Card Bill Payment (Credit leg)</td><td>C</td></tr>
+<tr><td>36</td><td>Fraud Write-Off</td><td>D</td></tr>
+<tr><td>42–47</td><td>Loan Fees (Restructure, Cancellation, Processing, Installment, Transfer, Pre-Closure)</td><td>D</td></tr>
+<tr><td>48 / 49</td><td>Intra-Client Wallet-to-Wallet (Debit / Credit)</td><td>D / C</td></tr>
+<tr><td>51 / 52</td><td>Visa Money Transfer (Credit / Debit)</td><td>C / D</td></tr>
+<tr><td>53–59</td><td>Payment Channels (Internet, Fund Tfr, Phone, ECS, Outstation, DD, Cash)</td><td>C</td></tr>
+<tr><td>61, 65</td><td>Cheque / Auto Payment — Thank You</td><td>C</td></tr>
+<tr><td>62</td><td>Balance Transfer</td><td>C</td></tr>
+<tr><td>63 / 64</td><td>Debit / Credit Interest</td><td>D / C</td></tr>
+<tr><td>66</td><td>Overdrawn Fees</td><td>D</td></tr>
+<tr><td>67</td><td>Late Payment Fees</td><td>D</td></tr>
+<tr><td>70 / 71</td><td>Miscellaneous (Debit / Credit)</td><td>D / C</td></tr>
+<tr><td>72, CV</td><td>Device / Card Activation</td><td>N</td></tr>
+<tr><td>76</td><td>Dial-A-Draft</td><td>D</td></tr>
+<tr><td>77, 78, 88</td><td>Loan Below Credit / Cash / Above Credit</td><td>D</td></tr>
+<tr><td>79 / 80, 84 / 85</td><td>Easy Pay / Advance EMI Plans</td><td>D</td></tr>
+<tr><td>81 / 82</td><td>Settlement Reversal (N / W)</td><td>C</td></tr>
+<tr><td>83</td><td>Reward Point Debit</td><td>C</td></tr>
+<tr><td>86 / 87</td><td>Easy Pay Waiver (+ Adjustment)</td><td>D</td></tr>
+<tr><td>89</td><td>Outstanding to EMI</td><td>D</td></tr>
+<tr><td>91</td><td>Mini Statement</td><td>N</td></tr>
+<tr><td>92</td><td>Cashback Transaction</td><td>C</td></tr>
+<tr><td>94 / 95</td><td>Reward Plus / Voucher Sale Fee</td><td>D</td></tr>
+<tr><td>AA / AC / AD</td><td>Advice / Refund Adjustments</td><td>D / C / D</td></tr>
+<tr><td>AF</td><td>Account Funding</td><td>D</td></tr>
+<tr><td>AP</td><td>Agent Payout</td><td>C</td></tr>
+<tr><td>BC / BD / BU</td><td>Credit Card Bill Pay (Credit / Debit / via UPI)</td><td>C / D / C</td></tr>
+<tr><td>BP</td><td>Bill Payment</td><td>D</td></tr>
+<tr><td>CG / SG / IG / UG</td><td>CGST / SGST / IGST / UTGST</td><td>D</td></tr>
+<tr><td>CP / DP</td><td>Amex Credit / Debit Promotional</td><td>C / D</td></tr>
+<tr><td>F1 / F2 / F3</td><td>Linked / Open / Interbank Fund Transfer</td><td>D</td></tr>
+<tr><td>FC</td><td>Fee Collection</td><td>D</td></tr>
+<tr><td>FD</td><td>Funds Disbursement / Account Credit</td><td>C</td></tr>
+<tr><td>FM</td><td>FRM Transaction (fraud)</td><td>D</td></tr>
+<tr><td>GP</td><td>Green PIN OTP</td><td>N</td></tr>
+<tr><td>IC / ID</td><td>Inter-Institution Transfer (Credit / Debit)</td><td>C / D</td></tr>
+<tr><td>IL / LC / LA</td><td>Initial Load / Re-Load / Load-and-Activate</td><td>C</td></tr>
+<tr><td>IQ / QR</td><td>MPQR Inquiry / Purchase</td><td>D</td></tr>
+<tr><td>M0–M9, MA–MG, MP</td><td>MasterCard MoneySend variants</td><td>C / D</td></tr>
+<tr><td>MF</td><td>Merchandise Fee</td><td>D</td></tr>
+<tr><td>MN / TA / TE / TN / VN</td><td>Tokenisation / MDES / VTS notifications</td><td>N</td></tr>
+<tr><td>MQ / R2 / R3</td><td>Masterpass QR (Receive / Refund Funding / Refund)</td><td>C / D / C</td></tr>
+<tr><td>MR / RM / RA</td><td>Mobile Update / Mobile Registration / Aadhaar Reg</td><td>N</td></tr>
+<tr><td>P1 / P2</td><td>P2P Transfer via 3rd-party API (Credit / Debit)</td><td>C / D</td></tr>
+<tr><td>PR</td><td>Profit Earned from Institution</td><td>C</td></tr>
+<tr><td>PS / U6</td><td>PIN Set / PIN Change</td><td>N</td></tr>
+<tr><td>RB</td><td>MasterCard Rebate</td><td>C</td></tr>
+<tr><td>RC</td><td>Recurring Channel Transaction</td><td>D</td></tr>
+<tr><td>RQ</td><td>RuPay OCT QR</td><td>D</td></tr>
+<tr><td>RR / RS</td><td>RVMT — Receiving / Sending (RuPay Visa Money Tfr)</td><td>C / D</td></tr>
+<tr><td>RT</td><td>Real Time Payments (UPI)</td><td>D</td></tr>
+<tr><td>SR</td><td>RSA</td><td>D</td></tr>
+<tr><td>ST</td><td>Service Tax / Tax on Income</td><td>D</td></tr>
+<tr><td>TC / TD / TF</td><td>3rd-party API Transfer (Credit / Debit / Fund)</td><td>C / D / D</td></tr>
+<tr><td>TT</td><td>Tip</td><td>D</td></tr>
+<tr><td>U1–U5</td><td>Wallet Load / Card Debit/Credit / Intra-Bank W2W</td><td>C / D</td></tr>
+<tr><td>VC / VI</td><td>Virtual Device Issuance / Enquiry</td><td>D</td></tr>
+<tr><td>VQ</td><td>MVISA Purchase</td><td>D</td></tr>
+<tr><td>VR</td><td>MasterCard rePower Load Payment</td><td>C</td></tr>
+<tr><td>WC</td><td>Welcome Cash Bonus</td><td>C</td></tr>
+</table>
+<p class="warn">170 total codes; this is the complete catalogue grouped logically.</p>
+</section>
+
+<section id="device-status">
+<h2>24. Device (Card) Status Codes</h2>
+<p>Source: column comment on <code>DEVICE.STATUS_CODE</code>.</p>
+<table>
+<tr><th>Code</th><th>Status</th><th>Effect on Authorization</th></tr>
+<tr><td>0</td><td>Normal</td><td>Allowed</td></tr>
+<tr><td>1</td><td>Supervision</td><td>Referral / declined per rule</td></tr>
+<tr><td>3</td><td>Cancelled</td><td>Declined</td></tr>
+<tr><td>4</td><td>Replaced</td><td>Declined (use new card)</td></tr>
+<tr><td>5</td><td>Lost</td><td>Declined</td></tr>
+<tr><td>6</td><td>Stolen</td><td>Declined (pickup msg)</td></tr>
+<tr><td>7</td><td>Counterfeit</td><td>Declined</td></tr>
+<tr><td>8</td><td>Returned</td><td>Declined</td></tr>
+<tr><td>9</td><td>Upgrade (future use)</td><td>—</td></tr>
+<tr><td>10</td><td>Returned Card Renewal (future use)</td><td>—</td></tr>
+<tr><td>11</td><td>Not Activated Card</td><td>Declined until activation (txn code CV)</td></tr>
+<tr><td>12</td><td>Expired</td><td>Declined</td></tr>
+<tr><td>13</td><td>Inactive</td><td>Declined</td></tr>
+<tr><td>99</td><td>Test</td><td>Test environment only</td></tr>
+</table>
+</section>
+
+<section id="program-types">
+<h2>25. Program Types (PROGRAM.PROGRAM_TYPE)</h2>
+<table>
+<tr><th>Code</th><th>Program</th></tr>
+<tr><td>1</td><td>Retail Travel Card — Single Currency</td></tr>
+<tr><td>2</td><td>Retail Travel Card — Multi Currency</td></tr>
+<tr><td>3</td><td>Retail Gift Card</td></tr>
+<tr><td>4</td><td>Retail General-Purpose Card</td></tr>
+<tr><td>5</td><td>Corporate Travel Card — Single Currency</td></tr>
+<tr><td>6</td><td>Corporate Travel Card — Multi Currency</td></tr>
+<tr><td>7</td><td>Corporate Gift Card</td></tr>
+<tr><td>8</td><td>Corporate General-Purpose Card</td></tr>
+<tr><td>9</td><td>Retail Credit Card</td></tr>
+<tr><td>10</td><td>Corporate Credit Card</td></tr>
+<tr><td>11</td><td>Retail Debit Card</td></tr>
+<tr><td>12</td><td>Corporate Debit Card</td></tr>
+<tr><td>13</td><td>ATM Admin Card</td></tr>
+</table>
+<p><code>PRODUCT_TYPE</code>: <strong>C</strong>=Credit, <strong>P</strong>=Prepaid, <strong>D</strong>=Debit (used across <code>DEVICE</code>, <code>WALLET</code>, <code>PROGRAM</code>, <code>BATCHLOG</code>, <code>TRANSACTION_HIST</code>).</p>
+</section>
+
+<section id="table-dictionary">
+<h2>26. Table Dictionary — All 1,901 Tables by Business Domain</h2>
+<p>Categorised view of the entire <code>MI_ISS_RELEASE</code> schema. Counts shown are from <code>USER_TABLES</code>.</p>
+<table>
+<tr><th>#</th><th>Domain</th><th>Tables</th><th>Representative tables</th></tr>
+<tr><td>1</td><td>Transaction (live + history)</td><td>92</td><td><code>TRANSACTIONS</code>, <code>TRANSACTION_HIST</code>, <code>TRANSACTION_DEFINITION</code>, <code>TRANSACTION_HOLD_*</code>, <code>TRAN_*</code></td></tr>
+<tr><td>2</td><td>Authorization</td><td>13</td><td><code>AUTHORIZATION_*</code>, <code>AUTH_*_LOG</code></td></tr>
+<tr><td>3</td><td>MasterCard / IPM</td><td>60</td><td><code>IPM_INCOMING_T</code>, <code>IPM_OUTGOING_T</code>, <code>MC_*</code>, <code>MASTERCARD_*</code></td></tr>
+<tr><td>4</td><td>Visa / BASE II</td><td>99</td><td><code>VISA_*</code>, <code>BASE2_*</code></td></tr>
+<tr><td>5</td><td>RuPay / NPCI</td><td>36</td><td><code>RUPAY_*</code>, <code>NPCI_*</code></td></tr>
+<tr><td>6</td><td>Amex</td><td>33</td><td><code>AMEX_*</code></td></tr>
+<tr><td>7</td><td>UPI</td><td>4</td><td><code>UPI_*</code></td></tr>
+<tr><td>8</td><td>Cardholder / KYC</td><td>27</td><td><code>CLIENT</code>, <code>CLIENT_ADDRESS</code>, <code>CUST_*</code>, <code>KYC_*</code></td></tr>
+<tr><td>9</td><td>Card / Device</td><td>65</td><td><code>DEVICE</code>, <code>CARD_*</code>, <code>DEVICE_HIST</code></td></tr>
+<tr><td>10</td><td>Account / Wallet / Balance</td><td>33</td><td><code>WALLET</code>, <code>ACCOUNT</code>, <code>BALANCE</code>, <code>CUTOVER_BALANCE</code></td></tr>
+<tr><td>11</td><td>Batch / Job</td><td>24</td><td><code>BATCHLOG</code>, <code>BATCH_DEFINITION</code>, <code>JOB_*</code></td></tr>
+<tr><td>12</td><td>Billing / Statement</td><td>27</td><td><code>BILL_*</code>, <code>STATEMENT_*</code>, <code>STMT_*</code></td></tr>
+<tr><td>13</td><td>Fees / Tax / GST</td><td>28</td><td><code>FEE_PLAN</code>, <code>TAX_*</code>, <code>GST_*</code>, <code>CHARGE_*</code></td></tr>
+<tr><td>14</td><td>Loan / EMI</td><td>15</td><td><code>LOAN_*</code>, <code>EMI_*</code>, <code>INSTAL_*</code></td></tr>
+<tr><td>15</td><td>Loyalty / Rewards / Cashback</td><td>3</td><td><code>REWARD_*</code>, <code>LOYAL_*</code>, <code>CASHBACK_*</code></td></tr>
+<tr><td>16</td><td>Dispute</td><td>2</td><td><code>DISPUTE_*</code>, <code>RETRIEVAL_*</code></td></tr>
+<tr><td>17</td><td>General Ledger</td><td>12</td><td><code>GL_*</code>, <code>LEDGER_*</code>, <code>POSTING_*</code></td></tr>
+<tr><td>18</td><td>Fraud / Risk / FRM</td><td>5</td><td><code>FRM_*</code>, <code>FRAUD_*</code>, <code>RISK_*</code></td></tr>
+<tr><td>19</td><td>Alerts / Notification</td><td>6</td><td><code>ALERT_*</code>, <code>NOTIF_*</code>, <code>SMS_*</code></td></tr>
+<tr><td>20</td><td>Setup / Master (Program, Product, BIN, Institution)</td><td>32</td><td><code>PROGRAM</code>, <code>PRODUCT</code>, <code>BIN</code>, <code>INSTITUTION</code></td></tr>
+<tr><td>21</td><td>CSR / Web Portal</td><td>47</td><td><code>WEB_MENUS</code>, <code>WEB_REPORTS</code>, <code>USER_*</code>, <code>ROLE_*</code></td></tr>
+<tr><td>22</td><td>Merchant / MCC / Terminal</td><td>5</td><td><code>MCC</code>, <code>MERCH_*</code>, <code>TERMINAL_*</code></td></tr>
+<tr><td>23</td><td>Agent / Distribution / Inventory</td><td>24</td><td><code>AGENT_*</code>, <code>INVENTORY_*</code>, <code>STOCK_*</code>, <code>DIST_*</code></td></tr>
+<tr><td>24</td><td>Security (Token, PIN, HSM, 3DS)</td><td>22</td><td><code>TOKEN_*</code>, <code>PIN_*</code>, <code>HSM_*</code>, <code>*3DS*</code></td></tr>
+<tr><td>25</td><td>Chargeback (specific)</td><td>—</td><td>(included with Dispute)</td></tr>
+<tr><td>26</td><td>Settlement / Clearing</td><td>8</td><td><code>SETTL_*</code>, <code>CLEAR_*</code></td></tr>
+<tr><td>27</td><td>Config / System / Params</td><td>7</td><td><code>SYSTEM_CODES</code>, <code>SYS_*</code>, <code>CONFIG_*</code>, <code>PARAM_*</code></td></tr>
+<tr><td>28</td><td>Audit / Log / Trace</td><td>33</td><td><code>LOG_*</code>, <code>TRACE_*</code>, <code>AUDIT_*</code>, <code>*_LOG</code></td></tr>
+<tr><td>29</td><td>Report</td><td>48</td><td><code>REP_*</code>, <code>RPT_*</code>, <code>REPORT_*</code></td></tr>
+<tr><td>30</td><td>Temp / Backup</td><td>16</td><td><code>TMP_*</code>, <code>TEMP_*</code>, <code>BAK_*</code>, <code>BKP_*</code></td></tr>
+<tr><td>99</td><td>Other / cross-cutting</td><td>1,075</td><td>various uploads, maps, lookup, BO, legacy ECA_*, BNA, NMAS, etc.</td></tr>
+<tr><th colspan="2">TOTAL</th><th>1,901</th><th></th></tr>
+</table>
+
+<h3>Package Inventory by Domain (504 packages total)</h3>
+<table>
+<tr><th>Domain</th><th>Packages</th></tr>
+<tr><td>IPM (MasterCard) clearing</td><td>15</td></tr>
+<tr><td>Other ELT_* (Visa, chargeback, GL, balance, matching, tools)</td><td>98</td></tr>
+<tr><td>Authorization (PKG_AUTH*, ONLINE_AUTH, DEVICE_AUTH)</td><td>14</td></tr>
+<tr><td>Batch Engine (PKG_BATCH*, MATCHING_BATCH)</td><td>18</td></tr>
+<tr><td>Card / Device / Wallet / Transaction</td><td>30</td></tr>
+<tr><td>Cardholder onboarding / KYC</td><td>3</td></tr>
+<tr><td>Billing / Statement / Fee / Loan / EMI</td><td>9</td></tr>
+<tr><td>Network packages (Visa, RuPay, Amex, UPI, MasterCard)</td><td>26</td></tr>
+<tr><td>Alerts / PIN / Token / Agent / GL / KYC</td><td>19</td></tr>
+<tr><td>Other (regulatory, ECA legacy, dump, API utility, etc.)</td><td>272</td></tr>
+<tr><th>Total</th><th>504</th></tr>
+</table>
+</section>
+
+<section id="glossary">
+<h2>27. Glossary</h2>
+<table>
+<tr><th>Term</th><th>Definition</th></tr>
+<tr><td>APM / LPM</td><td>Alternate / Local Payment Method (UPI, ATM).</td></tr>
+<tr><td>ARN</td><td>Acquirer Reference Number — unique identifier on a clearing record.</td></tr>
+<tr><td>Chargeback</td><td>Unauthorised / disputed txn raised by the issuer back to the network.</td></tr>
+<tr><td>CVV</td><td>Card Verification Value (3 digits).</td></tr>
+<tr><td>EMI</td><td>Equated Monthly Instalment (credit feature).</td></tr>
+<tr><td>HSM</td><td>Hardware Security Module — cryptographic verification of PIN/CVV/chip.</td></tr>
+<tr><td>IPM</td><td>Integrated Product Messages — MasterCard's clearing message file.</td></tr>
+<tr><td>IRD</td><td>Interchange Rate Designator.</td></tr>
+<tr><td>MCC</td><td>Merchant Category Code (DE-18).</td></tr>
+<tr><td>MDR</td><td>Merchant Discount Rate.</td></tr>
+<tr><td>MTI</td><td>Message Type Indicator (4-digit, ISO 8583).</td></tr>
+<tr><td>POS</td><td>Point Of Sale.</td></tr>
+<tr><td>SAF</td><td>Store &amp; Forward.</td></tr>
+<tr><td>STAN</td><td>System Trace Audit Number (DE-11).</td></tr>
+<tr><td>TM</td><td>Transaction Manager — OLTP core.</td></tr>
+</table>
+</section>
+
+</main>
+</div>
+
+<footer>
+PineLabs MI Issuing — Internal payment-processing reference • Generated from schema MI_ISS_RELEASE
+</footer>
+</body>
+</html>

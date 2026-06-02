@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Abhishek N – Pine Labs Credit+ Portfolio with Domain Context</title>
+<style>
+:root{
+  --bg:#0f172a; --panel:#fff; --text:#1e293b; --muted:#64748b;
+  --accent:#2563eb; --accent2:#0891b2; --ok:#16a34a; --warn:#f59e0b; --err:#dc2626;
+  --code-bg:#0f172a; --code-fg:#e2e8f0; --border:#e2e8f0;
+  --primary:#1a56db; --primary-dark:#1e3a8a;
+  --visa:#1a1f71; --mc-red:#eb001b; --mc-yel:#f79e1b;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI',Tahoma,sans-serif;background:#f1f5f9;color:var(--text);line-height:1.65}
+header{background:linear-gradient(135deg,#1e3a8a,#0891b2);color:#fff;padding:36px 40px;box-shadow:0 4px 12px rgba(0,0,0,.15)}
+header h1{font-size:28px;margin-bottom:6px}
+header p{opacity:.92;font-size:15px}
+.meta{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+.meta span{background:rgba(255,255,255,0.15);padding:6px 12px;border-radius:14px;font-size:12px}
+
+.layout{display:grid;grid-template-columns:260px 1fr;min-height:calc(100vh - 120px)}
+nav.toc{background:#1e293b;color:#cbd5e1;padding:20px;position:sticky;top:0;height:100vh;overflow-y:auto}
+nav.toc h3{color:#fff;font-size:12px;text-transform:uppercase;letter-spacing:1px;margin:14px 0 8px;border-bottom:1px solid #334155;padding-bottom:6px}
+nav.toc h3:first-child{margin-top:0}
+nav.toc a{display:block;color:#cbd5e1;text-decoration:none;padding:5px 10px;border-radius:4px;font-size:13px;margin:1px 0}
+nav.toc a:hover{background:#334155;color:#fff}
+
+main{padding:28px 40px;max-width:1200px}
+section{background:#fff;border-radius:8px;padding:24px 28px;margin-bottom:22px;box-shadow:0 1px 3px rgba(0,0,0,.07);border:1px solid var(--border)}
+h2{color:var(--accent);border-bottom:3px solid var(--accent);padding-bottom:8px;margin-bottom:14px;font-size:20px}
+h3{color:#1e40af;margin:18px 0 8px;font-size:16px}
+h4{color:#0891b2;margin:14px 0 6px;font-size:14px;text-transform:uppercase;letter-spacing:0.4px}
+p{margin:8px 0}
+
+.biz{background:#ecfdf5;border-left:4px solid var(--ok);padding:12px 16px;margin:10px 0;border-radius:4px}
+.tech{background:#eff6ff;border-left:4px solid var(--accent);padding:12px 16px;margin:10px 0;border-radius:4px}
+.warn{background:#fffbeb;border-left:4px solid var(--warn);padding:12px 16px;margin:10px 0;border-radius:4px}
+.dom{background:#faf5ff;border-left:4px solid #9333ea;padding:12px 16px;margin:10px 0;border-radius:4px}
+.dom strong{color:#6b21a8}
+.biz strong{color:#15803d}.tech strong{color:#1e40af}
+
+table{width:100%;border-collapse:collapse;margin:12px 0;font-size:13.5px}
+th{background:#1e40af;color:#fff;padding:9px 12px;text-align:left;font-weight:600}
+td{padding:9px 12px;border-bottom:1px solid #e2e8f0;vertical-align:top}
+tr:nth-child(even) td{background:#f8fafc}
+
+code{background:#fef3c7;color:#92400e;padding:2px 6px;border-radius:3px;font-family:Consolas,monospace;font-size:13px}
+pre{background:var(--code-bg);color:var(--code-fg);padding:14px;border-radius:6px;overflow-x:auto;font-family:Consolas,monospace;font-size:12.5px;line-height:1.45;margin:10px 0}
+pre code{background:none;color:inherit;padding:0}
+
+.flow{background:#f8fafc;border:2px dashed #cbd5e1;padding:18px;border-radius:8px;margin:12px 0;font-family:Consolas,monospace;font-size:13px;white-space:pre-wrap}
+
+.pill{display:inline-block;padding:2px 10px;border-radius:12px;font-size:11px;font-weight:600;margin:0 4px 4px 0}
+.p-blue{background:#dbeafe;color:#1e40af}.p-green{background:#dcfce7;color:#15803d}
+.p-red{background:#fee2e2;color:#991b1b}.p-orange{background:#fed7aa;color:#9a3412}
+.p-purple{background:#ede9fe;color:#6b21a8}.p-yellow{background:#fef3c7;color:#92400e}
+.p-visa{background:#1a1f71;color:#fff}.p-mc{background:linear-gradient(90deg,#eb001b,#f79e1b);color:#fff}
+
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:12px 0}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:12px 0}
+.card{background:#f8fafc;border:1px solid var(--border);border-radius:6px;padding:14px}
+.card h4{margin-top:0}
+
+.project{border:1px solid var(--border);border-radius:10px;margin:18px 0;overflow:hidden}
+.proj-head{padding:14px 18px;background:#f1f5f9;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
+.proj-head h3{margin:0;color:#0f172a}
+.proj-body{padding:16px 18px}
+.proj-body h5{font-size:12px;text-transform:uppercase;letter-spacing:0.4px;color:var(--muted);margin:12px 0 4px}
+
+.stat-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-bottom:20px}
+.stat{background:#fff;border:1px solid var(--border);border-radius:8px;padding:14px;text-align:center}
+.stat .n{font-size:24px;font-weight:700;color:var(--primary)}
+.stat .l{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:0.4px;margin-top:3px}
+
+footer{background:#1e293b;color:#94a3b8;text-align:center;padding:18px;font-size:12px}
+
+@media(max-width:900px){.layout{grid-template-columns:1fr}nav.toc{position:static;height:auto}.grid2,.grid3{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Pine Labs Credit+ – My Portfolio with Payment Domain Context</h1>
+  <p>How my work on the <strong>Issuing Database</strong> (MI_ISS_RELEASE, Oracle 19c) maps to the card-issuing &amp; payment-processing lifecycle • Jan–May 2026</p>
+  <div class="meta">
+    <span>Author: Abhishek Narasimulu</span>
+    <span>Role: Oracle PL/SQL Developer</span>
+    <span>Platform: Pine Labs Credit+ Issuing</span>
+    <span>Schemes: Visa &amp; Mastercard</span>
+    <span>Repo: PineLabs-Credit / issuing-database</span>
+  </div>
+</header>
+
+<div class="layout">
+<nav class="toc">
+  <h3>Domain Primer</h3>
+  <a href="#what">1. What is Credit+ Issuing</a>
+  <a href="#parties">2. Parties &amp; Roles</a>
+  <a href="#lifecycle">3. Transaction Lifecycle</a>
+  <a href="#auth">4. Authorization (SMS)</a>
+  <a href="#clearing">5. Clearing &amp; Settlement (DMS)</a>
+  <a href="#schemes">6. Visa vs Mastercard</a>
+  <a href="#datamodel">7. Core Data Model</a>
+  <a href="#reports">8. Reporting Ecosystem</a>
+
+  <h3>My Work</h3>
+  <a href="#stack">9. Tech Stack &amp; Patterns</a>
+  <a href="#map">10. Lifecycle Map of Deliverables</a>
+  <a href="#cpp236">CPP-236 · MCC/MID/TID Control</a>
+  <a href="#cpp521">CPP-521 · Prepaid Summary Balance</a>
+  <a href="#cpp665">CPP-665 · Visa Base II LOAD_IN_2</a>
+  <a href="#cpp669">CPP-669 · Visa/MC Mandate Objects</a>
+  <a href="#cpp738">CPP-738 · MC TLID (GLB 12940.1)</a>
+  <a href="#eod">EoD Wallet &amp; Device (JNK)</a>
+  <a href="#cpp789">CPP-789 · Incoming Visa Fin Report</a>
+  <a href="#cpp795">CPP-795 · Wallet Recon Report</a>
+  <a href="#cpp990">CPP-990 · FNC_ACCOUNT_REPORT Fix</a>
+
+  <h3>Interview Toolkit</h3>
+  <a href="#elevator">11. Elevator Pitch</a>
+  <a href="#qna">12. Likely Q&amp;A</a>
+  <a href="#glossary">13. Glossary</a>
+</nav>
+
+<main>
+
+<!-- STATS -->
+<div class="stat-row">
+  <div class="stat"><div class="n">8</div><div class="l">Jira Deliverables</div></div>
+  <div class="stat"><div class="n">3</div><div class="l">Streams (Mandate / Report / Control)</div></div>
+  <div class="stat"><div class="n">5</div><div class="l">Pipelined Functions</div></div>
+  <div class="stat"><div class="n">2</div><div class="l">Schemes (Visa, MC)</div></div>
+  <div class="stat"><div class="n">5</div><div class="l">Months Coverage</div></div>
+</div>
+
+<!-- ============== DOMAIN PRIMER ============== -->
+<section id="what">
+  <h2>1. What is Pine Labs Credit+ Issuing</h2>
+  <p>Pine Labs <strong>Credit+</strong> is the card-issuing platform that lets banks and fintech partners issue and operate <strong>credit, prepaid, debit, EMI and corporate cards</strong> on Visa and Mastercard rails. The <strong>Issuing Database</strong> (schema <code>MI_ISS_RELEASE</code>) is the Oracle backbone that stores cards, wallets, accounts, authorizations, clearing records and the books used for settlement, fees, statements and disputes.</p>
+  <div class="dom"><strong>Where I sit:</strong> All my work is in the database layer — PL/SQL packages, pipelined functions, object &amp; table types, triggers, master data, and the batch programs that move money between authorization → pre-clearing → clearing → settlement → posting.</div>
+
+  <h3>Capabilities the platform must deliver</h3>
+  <div class="grid3">
+    <div class="card"><h4>Card Issuance</h4><p>Embossing, activation, status lifecycle, MCC/MID/TID controls, expiry / re-issue.</p></div>
+    <div class="card"><h4>Authorization</h4><p>Online ISO-8583 decisioning – limits, balances, fraud, scheme compliance.</p></div>
+    <div class="card"><h4>Clearing &amp; Settlement</h4><p>Visa Base II, Mastercard IPM, file ingestion, matching, fee &amp; FX calculations.</p></div>
+    <div class="card"><h4>Wallet &amp; Loan</h4><p>Multi-bucket wallets, EMI/loan plans, DPD, payments, statement generation.</p></div>
+    <div class="card"><h4>Reporting / SOR</h4><p>Pipelined report functions feeding the System-of-Record &amp; bank dashboards.</p></div>
+    <div class="card"><h4>Compliance</h4><p>Visa GMC &amp; Mastercard AN/GLB mandates twice a year, RBI &amp; scheme audits.</p></div>
+  </div>
+</section>
+
+<section id="parties">
+  <h2>2. Parties &amp; Roles in a Transaction</h2>
+  <table>
+    <tr><th>Party</th><th>Role</th><th>Where it shows up in our DB</th></tr>
+    <tr><td>Cardholder</td><td>Person/business owning the device</td><td><code>DEVICE</code>, <code>WALLET</code>, <code>CLIENT</code></td></tr>
+    <tr><td>Issuer (us / our bank partner)</td><td>Issues the card, owns the credit/funds risk</td><td><code>INSTITUTION</code>, <code>PROGRAM</code>, <code>BANK_CODE</code></td></tr>
+    <tr><td>Acquirer</td><td>Bank serving the merchant; sends auth to scheme</td><td><code>ACQUIRER_ID</code>, <code>ACQUIRING_COUNTRY_CODE</code></td></tr>
+    <tr><td>Merchant</td><td>Point of sale (POS/MID/TID, e-comm)</td><td><code>MERCHANT_ID</code>, <code>TERMINAL_ID</code>, <code>MCC</code></td></tr>
+    <tr><td>Scheme (Visa / Mastercard)</td><td>Routes &amp; clears, publishes mandates</td><td><code>BASE2_INCOMING_TABLE</code>, IPM tables</td></tr>
+    <tr><td>Switch / Auth Engine</td><td>Online ISO 8583 layer calling our DB functions</td><td>calls <code>FNC_AUTH_*</code>, posts to <code>TRANSACTIONS</code></td></tr>
+  </table>
+</section>
+
+<section id="lifecycle">
+  <h2>3. End-to-End Transaction Lifecycle</h2>
+  <div class="flow">Cardholder → Merchant POS / e-comm
+        │
+        ▼  (ISO 8583 0100 auth request)
+   Acquirer ──► Scheme (Visa/MC) ──► Issuer Switch ──► <b>Auth Engine</b>
+                                                         │
+                                                         ▼  PL/SQL: balance, limits, MCC/MID/TID
+                                                       <b>TRANSACTIONS</b> table (online)
+                                                         │
+                                            ┌────────────┴────────────┐
+                                            ▼                         ▼
+                                    <b>Pre-Clearing batch</b>      Reversals / Advices
+                                    (fees, TLID linkage)
+                                            │
+                                            ▼
+                              Scheme clearing file arrives
+                              <b>Visa Base II (BASE2_I_*)</b>
+                              <b>Mastercard IPM (1240/1442)</b>
+                                            │
+                                            ▼
+                                    Matching &amp; First/Second Presentment
+                                            │
+                                            ▼
+                                    <b>Settlement</b> – books money to wallet,
+                                    posts to <b>TRANSACTION_HIST</b>, fees, FX
+                                            │
+                                            ▼
+                                    Statement, SOR reports, recon, disputes
+  </div>
+  <div class="dom"><strong>My deliverables touch every box in this picture</strong> — see the <a href="#map">Lifecycle Map</a> below.</div>
+</section>
+
+<section id="auth">
+  <h2>4. Authorization Path (Online / SMS)</h2>
+  <p><strong>SMS = Single Message System</strong> (auth + clear in one msg) – mostly ATM. <strong>DMS = Dual Message System</strong> (auth then clearing) – POS/e-comm. The auth engine calls a chain of PL/SQL functions to approve/decline within scheme SLAs (~ &lt; 300 ms).</p>
+  <h3>Key checks executed</h3>
+  <ol style="margin-left:22px">
+    <li>Card status &amp; expiry (<code>FNC_DEVICE_STATUS</code>)</li>
+    <li>Wallet balance / available credit (multi-bucket NVL aggregates)</li>
+    <li>Velocity &amp; spend controls (program + card level)</li>
+    <li><strong>MCC / MID / TID restrictions</strong> – this is exactly what <a href="#cpp236">CPP-236</a> implements</li>
+    <li>Fraud risk / FRM workflow</li>
+    <li>Scheme-mandated edits (POS data, currency decimals, mandates)</li>
+  </ol>
+  <p>Outcome is an ISO response code; on decline, the reason is taken from <code>DECLINE_REASON_MST</code> — my <strong>42034 "Terminal ID is blocked at Device"</strong> entry was added here.</p>
+</section>
+
+<section id="clearing">
+  <h2>5. Clearing &amp; Settlement (DMS)</h2>
+  <h3>Pre-Clearing batch</h3>
+  <p>Picks online transactions (<code>PROCESSING_FLAG = 0</code>) and computes fees, taxes, and surcharges before scheme clearing arrives. This is where my <a href="#cpp738">CPP-738 (Mastercard TLID)</a> change plugs in — propagating the Transaction Link Identifier so issuer-side records can be linked to cardholder/merchant-initiated transactions per <strong>GLB 12940.1</strong>.</p>
+  <h3>Visa Base II Incoming</h3>
+  <p>The scheme delivers daily TCR files; we load them into intermediate <code>BASE2_I_*</code> tables and then post to <code>TRANSACTIONS</code>/<code>TRANSACTION_HIST</code>. <a href="#cpp665">CPP-665</a> &amp; <a href="#cpp669">CPP-669</a> are precisely this layer — new TC33 draft tables and new OR (Operating Regulation) <code>12922</code>.</p>
+  <h3>Settlement &amp; Posting</h3>
+  <p>Settlement amount + interchange + markup + cash-advance + balance-inquiry fees are aggregated by <code>FUNCTION_CODE</code> (e.g., 738 = MC settlement) and posted into wallet buckets. This is the heart of <a href="#cpp521">CPP-521</a> and <a href="#cpp789">CPP-789</a>.</p>
+</section>
+
+<section id="schemes">
+  <h2>6. Visa vs Mastercard – Why Mandates Land Twice a Year</h2>
+  <div class="grid2">
+    <div class="card"><h4><span class="pill p-visa">VISA</span> Base II</h4>
+      <p>Fixed-length TCR records (TCR0, TCR1, …) – we shred them into intermediate tables like <code>BASE2_I_RDMS_DRAFT_0_33</code>, <code>BASE2_I_PLUSBINDETAIL_0_33</code>, etc.</p>
+      <p>Releases: <strong>April</strong> &amp; <strong>October</strong> GMC. Drives changes in <code>ELT_VISA_LOAD_IN_*</code> and <code>ELT_VISA_MAIN</code>.</p>
+    </div>
+    <div class="card"><h4><span class="pill p-mc">MASTERCARD</span> IPM</h4>
+      <p>Variable-length ISO 8583 messages (1240 first presentment, 1442 second presentment, fees collection). Pre-clearing builds the issuer-side ledger.</p>
+      <p>Releases: <strong>AN/GLB</strong> bulletins. CPP-738 implements <strong>GLB 12940.1 – Transaction Link Identifier</strong>.</p>
+    </div>
+  </div>
+  <div class="warn"><strong>Why this matters in interviews:</strong> Showing you have shipped <em>both</em> a Visa Base II mandate and a Mastercard GLB mandate proves <em>scheme-agnostic</em> issuing experience.</div>
+</section>
+
+<section id="datamodel">
+  <h2>7. Core Data Model – What Lives Where</h2>
+  <table>
+    <tr><th>Table / Object</th><th>What it stores</th><th>Where I used it</th></tr>
+    <tr><td><code>DEVICE</code></td><td>The plastic / virtual card (PAN, program, status, branch)</td><td>EoD, CPP-236, CPP-795</td></tr>
+    <tr><td><code>WALLET</code></td><td>Balance buckets: <code>BAL_PURCHASE</code>, <code>BAL_CASH</code>, <code>BAL_FEE</code>, <code>CUR_*</code>, <code>BAL_LOAN</code>…</td><td>EoD, CPP-521, CPP-795, CPP-990</td></tr>
+    <tr><td><code>TRANSACTIONS</code> / <code>TRANSACTION_HIST</code></td><td>Online &amp; historical txns, fees, reversal flags, FUNCTION_CODE</td><td>CPP-521, CPP-738, CPP-789</td></tr>
+    <tr><td><code>BASE2_INCOMING_TABLE</code></td><td>Raw Visa TCR records before shredding</td><td>CPP-665, CPP-669</td></tr>
+    <tr><td><code>LOAN_ACCOUNT</code> + <code>LOAN_PARAMETERS</code></td><td>EMI/loan plans, outstanding balance, DPD</td><td>EoD, CPP-795</td></tr>
+    <tr><td><code>DECLINE_REASON_MST</code></td><td>Catalogue of decline codes returned to scheme</td><td>CPP-236 (added 42034)</td></tr>
+    <tr><td><code>SYSTEM_CODES</code></td><td>Generic master codes (status, OR, types)</td><td>CPP-236, CPP-665, EoD, CPP-795</td></tr>
+    <tr><td><code>DECLARATION_CST</code></td><td>PL/SQL constants package — ONE, ZERO, currency-decimal, processing codes</td><td>CPP-738, CPP-789</td></tr>
+    <tr><td><code>PROGRAM</code> / <code>INSTITUTION</code></td><td>Issuer program (Prepaid/Credit), bank-level config</td><td>CPP-521, CPP-789, CPP-795</td></tr>
+    <tr><td><code>REP_OBJTYP_*</code> / <code>REP_TABTYP_*</code></td><td>Oracle object &amp; table types for pipelined reports</td><td>All five report deliverables</td></tr>
+  </table>
+</section>
+
+<section id="reports">
+  <h2>8. The Reporting Ecosystem (where most of my work landed)</h2>
+  <p>Pine Labs Credit+ reports are almost always implemented as <strong>pipelined PL/SQL functions</strong> returning a strongly-typed table of Oracle objects. They feed:</p>
+  <ul style="margin-left:22px">
+    <li><strong>SOR (System-of-Record)</strong> – accounting books, balance &amp; account reports (CPP-990).</li>
+    <li><strong>Bank dashboards</strong> – wallet recon, prepaid summary, EoD snapshots (CPP-521, CPP-795, EoD).</li>
+    <li><strong>Scheme &amp; regulatory reports</strong> – incoming Visa financial, settlement detail (CPP-789).</li>
+  </ul>
+  <div class="tech"><strong>Why pipelined?</strong> They stream rows back through <code>REF CURSOR</code>s with low PGA, support <code>BULK COLLECT … LIMIT</code>, and let the same logic be reused via reporting UIs and ad-hoc SQL.</div>
+</section>
+
+<!-- ============== MY WORK ============== -->
+<section id="stack">
+  <h2>9. Tech Stack &amp; Patterns I Used</h2>
+  <div class="grid3">
+    <div class="card"><h4>Oracle 19c PL/SQL</h4><p>Packages (spec+body), pipelined functions, autonomous transactions, BULK COLLECT, object types, triggers, AUTHID CURRENT_USER.</p></div>
+    <div class="card"><h4>Performance</h4><p>Index hints (<code>IDX_TRANS_DATE_CREATE</code>), CASE+SIGN aggregations, EXISTS over IN, subquery → join refactors.</p></div>
+    <div class="card"><h4>Code Quality</h4><p>Replacing magic literals with <code>DECLARATION_CST</code> constants; consistent reversal-flag handling.</p></div>
+    <div class="card"><h4>Release Engineering</h4><p>Forward + BackOut SQL scripts, DDL/DML/Rollback XMLs (<code>zip-ddl.xml</code>, <code>tar-ddl.xml</code>), Liquibase/DBUnit hooks.</p></div>
+    <div class="card"><h4>Docs / SDLC</h4><p>HLD, LLD, Approach docs (often in HTML), unit-test workbooks, demo files, screenshots, repo tagging.</p></div>
+    <div class="card"><h4>Domain Compliance</h4><p>Visa GMC TC33 layouts, Mastercard AN/GLB bulletins, ISO 8583 decline codes.</p></div>
+  </div>
+</section>
+
+<section id="map">
+  <h2>10. Lifecycle Map – Each Deliverable in Context</h2>
+  <table>
+    <tr><th>Lifecycle Stage</th><th>Pine Labs concern</th><th>My deliverable</th></tr>
+    <tr><td>Card configuration</td><td>Block specific MCC/MID/TID per device</td><td><span class="pill p-purple">CPP-236</span></td></tr>
+    <tr><td>Authorization decline catalogue</td><td>New decline reason returned to scheme</td><td><span class="pill p-purple">CPP-236</span> (42034)</td></tr>
+    <tr><td>Pre-Clearing</td><td>Link CIT ↔ MIT via Mastercard TLID</td><td><span class="pill p-orange">CPP-738</span></td></tr>
+    <tr><td>Visa Base II ingestion</td><td>New TC33 / RDMS / PLUSBIN draft layouts</td><td><span class="pill p-blue">CPP-665</span> + <span class="pill p-blue">CPP-669</span></td></tr>
+    <tr><td>Wallet snapshot</td><td>EoD wallet + device + loan view</td><td><span class="pill p-green">EoD JNK</span></td></tr>
+    <tr><td>Wallet reconciliation</td><td>Productionised, bank-parameterised recon</td><td><span class="pill p-green">CPP-795</span></td></tr>
+    <tr><td>Prepaid summary &amp; settlement</td><td>Aggregations on FUNCTION_CODE=738, interchange</td><td><span class="pill p-green">CPP-521</span></td></tr>
+    <tr><td>Incoming Visa Financial Detail</td><td>Refactor to constants + MC-aligned settlement logic</td><td><span class="pill p-green">CPP-789</span></td></tr>
+    <tr><td>SOR Account Report</td><td>Fix duplicate rows caused by <code>w.Date_modif</code></td><td><span class="pill p-yellow">CPP-990</span></td></tr>
+  </table>
+</section>
+
+<!-- ===== PROJECTS WITH DOMAIN ===== -->
+
+<section id="cpp236" class="project" style="padding:0">
+  <div class="proj-head">
+    <h3><span class="pill p-purple">CPP-236</span> MCC / MID / TID Restriction at Device Level <span class="pill p-blue">Jan-2026</span></h3>
+  </div>
+  <div class="proj-body">
+    <h5>Domain context</h5>
+    <p>Spend-control framework introduced under <strong>F386377</strong> (Nitin R, 2021) allowed MCC/Merchant blocks at <em>card</em> level. Corporate and fuel/fleet card programs needed the same control at the <em>device</em> level — and additionally at <strong>Terminal ID</strong> granularity. Without it, the only option was to block the whole MCC group, which is too coarse.</p>
+    <h5>What I built</h5>
+    <ul style="margin-left:22px">
+      <li>Package <code>PKG_TXN_MID_TID_CONTROL</code> with: <code>FNC_AUTH_VALIDATE_MID_TID</code> (called in-line by the auth engine), <code>FNC_MID_TID_VALIDATION</code>, <code>INST_DEVICE_MID_TID</code>, <code>FNC_SR_SET_MID_TID</code> (service-request endpoint).</li>
+      <li>Audit trigger <code>TRG_AU_DEVICE_MID_TID</code> on the new <code>DEVICE_MID_TID</code> table.</li>
+      <li>New decline reason <strong>42034 – "Terminal ID is blocked at Device"</strong> in <code>DECLINE_REASON_MST</code> (group 42).</li>
+      <li>System codes for type <code>18602</code> and OR <code>12922</code>; ALTER + constraint scripts; back-out for each.</li>
+    </ul>
+    <div class="tech"><strong>Where it plugs in:</strong> <em>Authorization path, step 4</em> (see §4). On a hit, the function returns the decline code which the switch propagates back to acquirer.</div>
+  </div>
+</section>
+
+<section id="cpp521" class="project" style="padding:0">
+  <div class="proj-head">
+    <h3><span class="pill p-green">CPP-521</span> Prepaid Summary Balance Report <span class="pill p-blue">Jan-2026</span></h3>
+  </div>
+  <div class="proj-body">
+    <h5>Domain context</h5>
+    <p>Prepaid programs need a daily summary by <em>bank × program × date range</em> showing: settlement DR/CR, interchange DR/CR, markup, cash-advance, balance-inquiry counts &amp; amounts. The fields come from <code>TRANSACTION_HIST</code> filtered by <code>FUNCTION_CODE = 738</code> (settlement) and signed interchange-fee logic identical to <code>REP_FNC_INCOMING_SUMMARY</code>.</p>
+    <h5>What I built</h5>
+    <ul style="margin-left:22px">
+      <li>Pipelined function <code>REP_FNC_PREPAID_SUMMARY_BAL(p_bank, p_from_date, p_to_date, p_program)</code> with <code>PRAGMA AUTONOMOUS_TRANSACTION</code>.</li>
+      <li>Object &amp; table types <code>REP_OBJTYP_PREP_SUMM_BAL</code>, <code>REP_TABTYP_PREP_SUMM_BAL</code>.</li>
+      <li>Non-pipelined parallel version kept for debugging.</li>
+      <li>Currency resolved from <code>INSTITUTION → CURRENCY_TABLE</code> per bank.</li>
+    </ul>
+    <div class="biz"><strong>Business value:</strong> Replaces a manual spreadsheet drill-down for prepaid program managers and feeds the bank dashboard directly.</div>
+  </div>
+</section>
+
+<section id="cpp665" class="project" style="padding:0">
+  <div class="proj-head">
+    <h3><span class="pill p-blue">CPP-665</span> Visa Base II Incoming – LOAD_IN_2 Mandate <span class="pill p-blue">Feb-2026</span></h3>
+  </div>
+  <div class="proj-body">
+    <h5>Domain context</h5>
+    <p>Visa publishes <strong>GMC (Global Mandate Compliance)</strong> bulletins every April &amp; October. The Apr-Jul 2026 release expanded several TCR layouts. We must ingest the new fields into intermediate <code>BASE2_I_*</code> tables so downstream first-presentment / settlement logic doesn't break.</p>
+    <h5>What I built / changed</h5>
+    <ul style="margin-left:22px">
+      <li>Extended package <code>ELT_VISA_LOAD_IN_2</code> with new loaders: <code>LOAD_IN_0_1020</code>, <code>LOAD_IN_RDMS_0_33</code>, <code>LOAD_IN_PLUSBINDETAIL/HEADER/TRL_0_33</code>, <code>LOAD_IN_POSPSR_0_33/1_33</code>.</li>
+      <li>Created intermediate table <code>BASE2_I_RDMS_DRAFT_0_34</code>.</li>
+      <li>Synced orchestrator <code>ELT_VISA_MAIN</code> with the new sub-loaders.</li>
+      <li>MCC master + OR <code>12922</code> system-code inserts with backout.</li>
+    </ul>
+  </div>
+</section>
+
+<section id="cpp669" class="project" style="padding:0">
+  <div class="proj-head">
+    <h3><span class="pill p-blue">CPP-669</span> Visa &amp; Mastercard Mandate Object Set <span class="pill p-blue">Feb-2026</span></h3>
+  </div>
+  <div class="proj-body">
+    <h5>Domain context</h5>
+    <p>Companion deliverable to CPP-665 — the full object inventory derived from the Visa GTLIG PDF (<em>0426-0726-GTLIG.pdf</em>) and Mastercard reference docs. Pine Labs ships these as a single co-ordinated release so QA and Production teams have one signed-off bundle.</p>
+    <h5>What I built / changed</h5>
+    <ul style="margin-left:22px">
+      <li>Created <code>BASE2_I_TC33_DTL_1_DRAFT</code> &amp; <code>BASE2_I_TC33_DTL_2_DRAFT</code>.</li>
+      <li>Co-ordinated ALTER / CREATE scripts (<code>ALTER_CREATE_CPP_669.sql</code>) + table comments + backout.</li>
+      <li>Tracked all changed objects in <em>LIST OF VISA AND MC MANDATE OBJECTS.xlsx</em>.</li>
+    </ul>
+  </div>
+</section>
+
+<section id="cpp738" class="project" style="padding:0">
+  <div class="proj-head">
+    <h3><span class="pill p-orange">CPP-738</span> Mastercard TLID – GLB 12940.1 in Pre-Clearing <span class="pill p-blue">Mar-2026</span></h3>
+  </div>
+  <div class="proj-body">
+    <h5>Domain context</h5>
+    <p>Mastercard's <strong>Transaction Link Identifier</strong> ties a <em>cardholder-initiated transaction (CIT)</em> (e.g., subscription enrolment) to subsequent <em>merchant-initiated transactions (MITs)</em>. GLB 12940.1 (2026) tightens the rules: the TLID has to propagate through pre-clearing fee handling so issuers can correctly attribute fees, disputes, and reversals to the originating CIT.</p>
+    <h5>What I built / changed</h5>
+    <ul style="margin-left:22px">
+      <li>Modified pipelined function <code>FNC_FETCH_PRE_CLRNG_NONFIN_FEE(p_bank, p_batch_date, p_product_type)</code> to surface TLID columns and apply mandate filters.</li>
+      <li>Updated <code>ELT_TRANS_PRE_CLEARING_EXTRA_FUNC</code>, <code>FNC_AGENT_PRE_CLEARING</code>, and <code>PKG_RPY_ATM_ADJUSTMENT</code>.</li>
+      <li>Authored HLD &amp; LLD, "Dump Assigned Columns" mapping, transaction-fields list, unit-testing workbook, and verified no invalid objects post-deploy.</li>
+    </ul>
+    <div class="tech"><strong>Heritage:</strong> Builds on the original TLID introduction (S4006674, Jan-2024) and aligns with prior DE193038 settlement constants.</div>
+  </div>
+</section>
+
+<section id="eod" class="project" style="padding:0">
+  <div class="proj-head">
+    <h3><span class="pill p-green">EoD</span> End-of-Day Wallet &amp; Device Report (JNK) <span class="pill p-blue">Mar-2026</span></h3>
+  </div>
+  <div class="proj-body">
+    <h5>Domain context</h5>
+    <p>Bank JNK (code <code>531453</code>) requested a daily reconciliation showing every wallet / card with its live status, program, wallet outstanding, DPD, and outstanding loan amount.</p>
+    <h5>What I built</h5>
+    <ul style="margin-left:22px">
+      <li>Single consolidated SQL joining <code>WALLET</code> + <code>DEVICE</code>, status from <code>SYSTEM_CODES.TYPE_ID='DEVICE_STATUS_RESPONSE'</code>.</li>
+      <li>Wallet outstanding = <code>Σ (BAL_* + CUR_*) − payments − loan</code> across 8 buckets.</li>
+      <li>Loan outstanding from <code>LOAN_ACCOUNT</code>, excluding ALOP product.</li>
+      <li>Object &amp; table types <code>REP_OBJTYP_EOD_WAL_DEV</code>, <code>REP_TABTYP_EOD_WAL_DEV</code>.</li>
+    </ul>
+    <div class="biz"><strong>Outcome:</strong> Became the template for CPP-795 the following month.</div>
+  </div>
+</section>
+
+<section id="cpp789" class="project" style="padding:0">
+  <div class="proj-head">
+    <h3><span class="pill p-green">CPP-789</span> Incoming Visa Financial Detail Report – Refactor <span class="pill p-blue">Apr-2026</span></h3>
+  </div>
+  <div class="proj-body">
+    <h5>Domain context</h5>
+    <p><code>REP_FNC_INCOMING_VISAFINANCIAL</code> drives the daily Visa financial report (settlement, interchange, MCC, source/destination amounts &amp; currencies, authorization references). It used hard-coded literals for transaction types and reversal flags, making future mandate edits error-prone. The Mastercard equivalent had already moved to <code>DECLARATION_CST</code> constants under DE193038.</p>
+    <h5>What I built / changed</h5>
+    <ul style="margin-left:22px">
+      <li>Replaced literal compares with <code>DECLARATION_CST</code> in the outer settlement / interchange CASE block.</li>
+      <li>Preserved pipelined signature (<code>REP_TABTYP_INCOMING_VISAFIN</code>) — zero impact to callers.</li>
+      <li>Kept OLD vs NEW side-by-side, plus a column compare workbook for review.</li>
+    </ul>
+    <div class="biz"><strong>Value:</strong> Future Visa mandates change a single constant rather than a dozen literals; brings Visa report code in line with Mastercard pattern.</div>
+  </div>
+</section>
+
+<section id="cpp795" class="project" style="padding:0">
+  <div class="proj-head">
+    <h3><span class="pill p-green">CPP-795</span> Wallet Level Reconciliation Report <span class="pill p-blue">Apr-2026</span></h3>
+  </div>
+  <div class="proj-body">
+    <h5>Domain context</h5>
+    <p>Productionises the JNK EoD ad-hoc SQL into a generic, bank-parameterised pipelined function for any issuer that needs daily wallet reconciliation feeding finance / risk teams.</p>
+    <h5>What I built</h5>
+    <ul style="margin-left:22px">
+      <li><code>REP_FNC_WALLET_LEVEL_RECON(p_bank_code)</code> returning <code>REP_TAB_WALLET_LEVEL_RECON</code>.</li>
+      <li>BULK COLLECT with <code>LIMIT 500</code> for memory safety.</li>
+      <li>Replaced inline status lookup with <code>FNC_DEVICE_STATUS</code> (handles activation date logic).</li>
+      <li>Refactored correlated subqueries to <code>EXISTS</code> + joins for better optimizer plans.</li>
+    </ul>
+  </div>
+</section>
+
+<section id="cpp990" class="project" style="padding:0">
+  <div class="proj-head">
+    <h3><span class="pill p-yellow">CPP-990</span> FNC_ACCOUNT_REPORT – Duplicate Row Fix <span class="pill p-blue">May-2026</span></h3>
+  </div>
+  <div class="proj-body">
+    <h5>Domain context</h5>
+    <p><code>FNC_ACCOUNT_REPORT</code> inside <code>PKG_SOR_REPORTS</code> backs the System-of-Record Account Report consumed by finance &amp; accounting. A predicate on <code>w.Date_modif</code> was matching multiple wallet-history rows for the same account, inflating balances.</p>
+    <h5>What I delivered</h5>
+    <ul style="margin-left:22px">
+      <li>Removed the offending <code>w.Date_modif</code> filter; restored 1:1 row cardinality.</li>
+      <li>Unit-test data setup (<code>TestData_Setup_FNC_ACCOUNT_REPORT.sql</code>) with TEST_CASES workbook.</li>
+      <li>HLD, LLD &amp; Approach docs (all in HTML), demo walkthrough + screenshots.</li>
+      <li>Forward and BackOut scripts under <code>Database/</code> and <code>BackOut/</code>.</li>
+    </ul>
+    <div class="biz"><strong>Impact:</strong> Downstream SOR balances reconcile again — eliminates a recurring finance escalation.</div>
+  </div>
+</section>
+
+<!-- ============== INTERVIEW TOOLKIT ============== -->
+<section id="elevator">
+  <h2>11. Elevator Pitch (30 sec)</h2>
+  <div class="dom" style="font-size:15px;line-height:1.8">
+    "I'm an Oracle PL/SQL developer on the <strong>Pine Labs Credit+ issuing platform</strong>. Over the last five months I've shipped eight Jira deliverables across three streams — <strong>scheme mandates</strong> (Visa Base II Apr-Jul 2026 layout changes and Mastercard <em>Transaction Link Identifier</em> under GLB 12940.1), <strong>reporting</strong> (built or refactored five pipelined report functions for prepaid summary, wallet reconciliation, incoming Visa financial and SOR account), and <strong>authorization controls</strong> (a new MCC/MID/TID block at device level with a fresh decline reason). For each I deliver HLD, LLD, approach, unit tests, forward &amp; back-out scripts. So I'm comfortable across the full transaction lifecycle — authorization, pre-clearing, settlement, wallet posting and SOR reporting — on both Visa and Mastercard rails."
+  </div>
+</section>
+
+<section id="qna">
+  <h2>12. Likely Q&amp;A With Strong Domain Answers</h2>
+  <table>
+    <tr><th>Question</th><th>Strong answer</th></tr>
+    <tr><td>Walk me through a card transaction in your system.</td><td>POS → acquirer → scheme → our switch fires the auth chain — card status (<code>FNC_DEVICE_STATUS</code>), available balance from wallet buckets, velocity / MCC / MID / TID checks (CPP-236), fraud, scheme edits. On approval we write to <code>TRANSACTIONS</code>; pre-clearing then computes fees and links TLID (CPP-738); Visa Base II or MC IPM clearing file arrives next day; we shred into <code>BASE2_I_*</code> tables (CPP-665/669), post to <code>TRANSACTION_HIST</code>, settle into wallet, and feed SOR &amp; recon reports.</td></tr>
+    <tr><td>Difference between SMS and DMS?</td><td>SMS = single message (auth + clear) — typical ATM; DMS = auth then clearing — typical POS / e-comm.</td></tr>
+    <tr><td>What is TLID and why does it matter?</td><td>Mastercard's Transaction Link Identifier ties a CIT to subsequent MITs (subscriptions, recurring billing). Without it, issuer fee attribution and dispute handling get noisy. GLB 12940.1 tightened the rule — that's CPP-738.</td></tr>
+    <tr><td>How do you keep up with Visa &amp; MC mandates?</td><td>Visa GMC bulletins (April / October), Mastercard AN / GLB bulletins. We map each impacted object, deliver in a co-ordinated bundle (CPP-665 + CPP-669 as one).</td></tr>
+    <tr><td>Why pipelined functions?</td><td>Streaming row-by-row over <code>REF CURSOR</code> with low PGA, lets the report be consumed by both reporting UI and ad-hoc SQL.</td></tr>
+    <tr><td>How do you compute wallet outstanding?</td><td><code>Σ(BAL_* + CUR_*) − BAL_PAYMENT − BAL_LOAN</code> across the 8 buckets — purchase, cash, te, unique, fee, interest, loan_txn, transfer.</td></tr>
+    <tr><td>A bug you fixed and how you tested?</td><td>CPP-990 — duplicate rows from <code>w.Date_modif</code>; built minimal-repro test data, ran before/after row counts, diffed SOR totals.</td></tr>
+    <tr><td>A performance / code-quality win?</td><td>CPP-789 — replaced literal magic numbers with <code>DECLARATION_CST</code> constants; CPP-795 — turned correlated subqueries into <code>EXISTS</code> + joins and added <code>BULK COLLECT LIMIT</code>.</td></tr>
+  </table>
+</section>
+
+<section id="glossary">
+  <h2>13. Glossary You Can Drop In Conversation</h2>
+  <table>
+    <tr><th>Term</th><th>Meaning</th></tr>
+    <tr><td><strong>Issuer / Acquirer</strong></td><td>Bank that issues the card / bank that serves the merchant.</td></tr>
+    <tr><td><strong>SMS / DMS</strong></td><td>Single Message System (ATM) vs Dual Message System (POS / e-comm).</td></tr>
+    <tr><td><strong>ISO 8583</strong></td><td>Card-payment messaging standard used between switch and scheme.</td></tr>
+    <tr><td><strong>MCC / MID / TID</strong></td><td>Merchant Category Code / Merchant ID / Terminal ID.</td></tr>
+    <tr><td><strong>CIT / MIT</strong></td><td>Cardholder-Initiated Transaction / Merchant-Initiated Transaction.</td></tr>
+    <tr><td><strong>TLID</strong></td><td>Transaction Link Identifier (Mastercard, links CIT to subsequent MITs).</td></tr>
+    <tr><td><strong>Base II / IPM</strong></td><td>Visa clearing file format / Mastercard clearing message format.</td></tr>
+    <tr><td><strong>TCR</strong></td><td>Transaction Component Record — fixed-length Visa Base II record.</td></tr>
+    <tr><td><strong>OR (Operating Regulation)</strong></td><td>Scheme rules referenced by code, e.g., <code>OR 12922</code>.</td></tr>
+    <tr><td><strong>GMC / AN / GLB</strong></td><td>Visa Global Mandate Compliance / Mastercard Announcement / Global bulletin.</td></tr>
+    <tr><td><strong>Pre-Clearing</strong></td><td>Issuer-side batch that finalises fees and links records before scheme clearing arrives.</td></tr>
+    <tr><td><strong>First / Second Presentment</strong></td><td>Initial clearing / re-presentment after a chargeback dispute.</td></tr>
+    <tr><td><strong>SOR</strong></td><td>System-of-Record — authoritative accounting view (FNC_ACCOUNT_REPORT lives here).</td></tr>
+    <tr><td><strong>DPD</strong></td><td>Days Past Due — overdue counter on a loan/wallet.</td></tr>
+    <tr><td><strong>FUNCTION_CODE</strong></td><td>Transaction function (e.g., 738 = MC settlement) — heavily used in report aggregations.</td></tr>
+    <tr><td><strong>DECLARATION_CST</strong></td><td>Internal PL/SQL constants package (ONE, ZERO, currency-decimals, processing codes).</td></tr>
+    <tr><td><strong>Decline Reason 42034</strong></td><td>"Terminal ID is blocked at Device" — added by me under CPP-236.</td></tr>
+  </table>
+</section>
+
+</main>
+</div>
+
+<footer>
+  Generated from artefacts under <code>D:\Planned Calls\</code> · Personal portfolio with Pine Labs Credit+ domain context · May 2026
+</footer>
+
+</body>
+</html>
